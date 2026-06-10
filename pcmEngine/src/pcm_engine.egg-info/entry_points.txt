@@ -1,0 +1,2 @@
+[console_scripts]
+pcm-engine = pcm_engine.main:run
