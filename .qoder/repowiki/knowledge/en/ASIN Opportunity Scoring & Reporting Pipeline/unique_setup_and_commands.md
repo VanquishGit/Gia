@@ -1,0 +1,4 @@
+- **Setup**: `pip install -e .` installs the `asin-ranking` CLI tool.
+- **Initialization**: `asin-ranking init-db` creates the local SQLite database.
+- **Reference Seeding**: `asin-ranking ref-seed-category-stats <path>` is required once to load global category benchmarks before scoring.
+- **End-to-End Run**: `asin-ranking run <dataset.csv>` performs import, analysis, and export in a single step.

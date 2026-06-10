@@ -1,0 +1,1 @@
+Orchestrates a Next.js frontend and Python backend to provide an end-to-end workflow for ingesting, scoring, and constructing Amazon sourcing portfolios.

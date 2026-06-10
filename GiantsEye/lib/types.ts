@@ -244,14 +244,14 @@ export interface FilterPreset {
   purchaseDiscount: number;
   maxConcentrationPct: number;
 
+  // Unified allow/exclude filters
+  allowCategories: string[];
   excludeCategories: string[];
+  allowBrands: string[];
   excludeBrands: string[];
   excludeAsins: string[];
   excludeVariationFamilies: string[];
   excludeApprovalStatuses: string[];
-
-  includeCategories: string[];
-  includeBrands: string[];
 
   asinParameters: ParameterFilter[];
 }
@@ -272,10 +272,10 @@ export interface PortfolioFilterState {
   purchaseDiscount: number;
   maxConcentrationPct: number;
 
-  // Include/Exclude
-  includeCategories: Set<string>;
-  includeBrands: Set<string>;
+  // Unified allow/exclude filters
+  allowCategories: Set<string>;
   excludeCategories: Set<string>;
+  allowBrands: Set<string>;
   excludeBrands: Set<string>;
   excludeAsins: Set<string>;
   excludeVariationFamilies: Set<string>;

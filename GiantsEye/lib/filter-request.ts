@@ -4,16 +4,19 @@ import type {
   PreviewRequest,
 } from "./types";
 
-/** Resolve include allowlist for API: null = no constraint, [] = none, array = subset. */
+/** Resolve include allowlist for API: null = no constraint (all allowed), [] = none allowed, array = subset. */
 export function resolveIncludeList(
-  selected: Set<string>,
+  allowed: Set<string>,
   allItems: string[]
 ): string[] | null {
   if (allItems.length === 0) return null;
-  if (selected.size === 0) return [];
-  const allSelected = allItems.every((item) => selected.has(item));
-  if (allSelected) return null;
-  return Array.from(selected);
+  // Empty allowed set = all items allowed (no filtering)
+  if (allowed.size === 0) return null;
+  // All items in allowed = all allowed
+  const allAllowed = allItems.every((item) => allowed.has(item));
+  if (allAllowed) return null;
+  // Partial allowlist
+  return Array.from(allowed);
 }
 
 export function buildFiltersFromState(
@@ -24,11 +27,12 @@ export function buildFiltersFromState(
   const allBrands = opts["brand"] ?? [];
 
   return {
+    // Convert unified state to API format
     include_categories: resolveIncludeList(
-      state.includeCategories,
+      state.allowCategories,
       allCategories
     ),
-    include_brands: resolveIncludeList(state.includeBrands, allBrands),
+    include_brands: resolveIncludeList(state.allowBrands, allBrands),
     exclude_categories: Array.from(state.excludeCategories),
     exclude_brands: Array.from(state.excludeBrands),
     exclude_asins: Array.from(state.excludeAsins),

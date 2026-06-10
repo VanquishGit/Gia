@@ -1,0 +1,4 @@
+- The module consists of three client-side React components (`AppSidebar`, `ThemeProvider`, `ThemeToggle`) built on Next.js App Router conventions (`"use client"`).
+- `AppSidebar` integrates with `@/components/ui/sidebar` primitives and consumes navigation configuration from `@/lib/nav-links` to render a collapsible sidebar.
+- `ThemeProvider` acts as a thin wrapper around `next-themes`'s `ThemeProvider` to enable context-based theme management.
+- `ThemeToggle` utilizes `next-themes` hooks and `@/components/ui/dropdown-menu` to provide user-facing theme switching (light, dark, system).

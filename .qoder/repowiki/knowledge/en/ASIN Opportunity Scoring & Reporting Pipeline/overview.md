@@ -1,0 +1,1 @@
+A backend pipeline that ingests Keepa datasets, scores ASIN opportunities using multi-pillar analytics, and exports formatted XLSX/CSV reports.

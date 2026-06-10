@@ -1,0 +1,1 @@
+Defines the root layout, global styling, and landing page for the GiantsEye portfolio construction platform.

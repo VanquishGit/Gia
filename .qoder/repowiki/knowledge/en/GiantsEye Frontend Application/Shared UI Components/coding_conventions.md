@@ -1,0 +1,2 @@
+- All components are marked as client-side using the "use client" directive.
+- UI composition relies on shadcn/ui-style primitive components imported from `@/components/ui/*`.

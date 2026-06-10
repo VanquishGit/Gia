@@ -1,0 +1,4 @@
+- **Layered Architecture**: Separates concerns into `api` (FastAPI routers), `services` (orchestration, parsing, caching, export), `core` (pure computational logic for filtering, grouping, ranking, scoring), and `schemas` (Pydantic models).
+- **Data Flow**: Ingests XLSX via `workbook_parser.py`, caches in memory (`workbook_cache.py`), processes through `portfolio_engine.py` (filtering -> grouping -> scoring -> ranking -> selection), and exports via `xlsx_exporter.py`.
+- **Dependency Direction**: API layer depends on Services; Services depend on Core and Schemas; Core is independent of external I/O frameworks.
+- **Key Interfaces**: `ParsedWorkbook` schema defines the canonical internal data structure; `portfolio_engine.build_portfolios` serves as the central orchestration entry point.

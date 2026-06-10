@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: giants_eye_frontend/shared_ui_lib
+title: Shared UI Components
+scope:
+    - GiantsEye/components/app-sidebar.tsx
+    - GiantsEye/components/theme-provider.tsx
+    - GiantsEye/components/theme-toggle.tsx
+source_files: []
+depends_on: []
+related_to: []

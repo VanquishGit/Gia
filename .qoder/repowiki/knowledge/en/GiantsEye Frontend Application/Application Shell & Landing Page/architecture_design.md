@@ -1,0 +1,4 @@
+- Entry point: `page.tsx` renders a centered landing dashboard with navigation cards to `/portfolio`, `/exports`, and `/docs`.
+- Root layout: `layout.tsx` wraps all pages in a `SidebarProvider` structure with `AppSidebar`, a top header containing a `ThemeToggle`, and a `ThemeProvider` for dark/light mode support.
+- Styling: `globals.css` imports Tailwind CSS and shadcn/ui base styles, defining custom OKLCH color tokens for light/dark themes and typography variables (Geist fonts).
+- Dependency direction: Layout depends on shared UI components (`@/components/ui/*`, `@/components/app-sidebar`, `@/components/theme-provider`) but contains no business logic itself.

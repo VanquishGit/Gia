@@ -1,0 +1,3 @@
+- The root layout (`app/layout.tsx`) acts as the primary orchestrator, wrapping all child routes in a `ThemeProvider`, `TooltipProvider`, and `SidebarProvider` to establish a consistent visual and interactive shell.
+- Navigation is centralized via the `AppSidebar` component, which consumes a static `nav-links` configuration to render route-aware menu items, decoupling navigation structure from individual page implementations.
+- Feature modules (e.g., Portfolio) inject their own context providers (e.g., `FilterProvider`) at the page level, allowing localized state management while inheriting the global theme and layout infrastructure.

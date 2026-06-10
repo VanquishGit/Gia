@@ -1,0 +1,1 @@
+Next.js App Router with Tailwind CSS v4 (via `@import "tailwindcss"`) and shadcn/ui component library using OKLCH color space for theming.

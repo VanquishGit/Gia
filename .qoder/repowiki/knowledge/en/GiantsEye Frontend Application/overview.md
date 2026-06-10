@@ -1,0 +1,1 @@
+Orchestrates a Next.js-based portfolio construction platform by integrating shared UI components, global state contexts, and feature-specific pages into a cohesive shell.

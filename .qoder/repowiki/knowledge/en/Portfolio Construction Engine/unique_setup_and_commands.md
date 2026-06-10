@@ -1,0 +1,3 @@
+- Install: `python -m pip install -e .[dev]`
+- Run: `uvicorn pcm_engine.main:app --reload --port 8000`
+- Test: `pytest -q`

@@ -35,7 +35,17 @@ from ..schemas.portfolio import (
     PreviewResponse,
     SelectedItem,
 )
-from ..schemas.workbook import BrandAnalysisRow
+from ..schemas.workbook import BrandAnalysisRow, RankedProduct
+
+
+def _extract_unique_brands(products: list[dict[str, Any]]) -> set[str]:
+    """Extract unique non-empty brand names from products."""
+    brands = set()
+    for p in products:
+        brand = str(p.get("brand") or "").strip()
+        if brand:  # Only add non-empty brands
+            brands.add(brand)
+    return brands
 
 
 @dataclass(frozen=True)
@@ -153,6 +163,15 @@ def _portfolio_summary(
         avg_risk = sum(risks) / len(risks)
 
     pct_stable = None
+    if selected:
+        all_products = [p for bg in selected for p in bg.products]
+        if all_products:
+            stable_count = sum(
+                1 for p in all_products
+                if str(p.get("demand_class") or "").strip().lower() == "stable"
+            )
+            pct_stable = (stable_count / len(all_products)) * 100.0
+
     return PortfolioSummary(
         portfolio_name=portfolio_name,
         level=level,
@@ -181,7 +200,8 @@ def _build_result_for_universe(
     weights: dict[str, float],
     brand_analysis_lookup: dict[str, dict[str, Any]],
     trunc_rejected: bool,
-) -> PortfolioResult:
+) -> tuple[PortfolioResult, int, set[str]]:
+    """Returns (PortfolioResult, eligible_product_count_after_filtering, eligible_brands_set_after_filtering)."""
     # Apply hard exclusions
     eligible, rejected_entities = apply_hard_exclusions(products_universe, exclusions)
 
@@ -238,6 +258,37 @@ def _build_result_for_universe(
 
     selected_items: list[SelectedItem] = []
     for i, bg in enumerate(selected, start=1):
+        # Compute estimated cost for this brand group
+        bg_cost = 0.0
+        for p in bg.products:
+            try:
+                price = float(p.get("bb_price") or 0.0)
+            except (TypeError, ValueError):
+                price = 0.0
+            bg_cost += price * construction.purchase_discount * float(construction.moq)
+
+        # Build product list from the brand's eligible products
+        brand_products = []
+        for p in bg.products:
+            brand_products.append(
+                RankedProduct(
+                    asin=str(p.get("asin") or ""),
+                    title=str(p.get("title") or ""),
+                    brand=str(p.get("brand") or ""),
+                    category=str(p.get("category") or ""),
+                    subcategory=str(p.get("subcategory") or ""),
+                    product_family=str(p.get("product_family") or ""),
+                    variation_family=str(p.get("variation_family") or ""),
+                    approval_status=str(p.get("approval_status") or ""),
+                    final_score=float(p.get("final_score") or 0.0),
+                    monthly_sales=float(p.get("monthly_sales") or 0.0),
+                    est_revenue=float(p.get("est_revenue") or 0.0),
+                    bb_price=float(p.get("bb_price")) if p.get("bb_price") is not None else None,
+                    metrics=p.get("metrics") or {},
+                    row_number=int(p.get("row_number") or 0),
+                )
+            )
+
         selected_items.append(
             SelectedItem(
                 rank=i,
@@ -245,9 +296,9 @@ def _build_result_for_universe(
                 brand=bg.brand_name,
                 title=bg.brand_name,
                 score=bg.portfolio_fit_score,
-                estimated_cost=0.0,
+                estimated_cost=bg_cost,
                 estimated_revenue=bg.total_revenue,
-                products=[],
+                products=brand_products,
                 status="SELECTED",
                 explanation="",
             )
@@ -275,7 +326,7 @@ def _build_result_for_universe(
         selected=selected_items,
         rejected=rejected_diags,
         warnings=[],
-    )
+    ), len(eligible_2), _extract_unique_brands(eligible_2)
 
 
 def build_portfolios(
@@ -285,6 +336,7 @@ def build_portfolios(
     request: PortfolioRequest,
     preview: bool = False,
     brand_analysis_rows: list[BrandAnalysisRow] | None = None,
+    option_fields_brands: list[str] | None = None,
 ) -> BuildResponse | PreviewResponse:
     """Build portfolio selections from parsed workbook data.
 
@@ -302,6 +354,10 @@ def build_portfolios(
         Pre-computed brand analysis data from the workbook. If provided,
         the brand scorer will use these metrics instead of re-computing
         from individual product scores.
+    option_fields_brands : list[str] | None
+        Authoritative brand list from ParsedWorkbook.option_fields["brand"].
+        If provided, this is used for total_brands to ensure consistency
+        with the workbook upload response.
     """
     # Translate filters
     filters = request.filters
@@ -329,7 +385,11 @@ def build_portfolios(
 
     # Baseline totals
     total_products = len(workbook_products)
-    total_brands = len({str(p.get("brand") or "").strip() for p in workbook_products})
+    # Use authoritative brand count from option_fields if provided (matches workbook upload response)
+    if option_fields_brands is not None:
+        total_brands = len(option_fields_brands)
+    else:
+        total_brands = len(_extract_unique_brands(workbook_products))
     total_categories = len(
         {str(p.get("category") or "").strip() for p in workbook_products}
     )
@@ -346,9 +406,11 @@ def build_portfolios(
 
     portfolios: list[PortfolioResult] = []
     eligible_products_acc = 0
+    eligible_brands_set: set[str] = set()
+    all_diagnostics: list[DiagnosticEntry] = []
 
     for name, ps in universes.items():
-        res = _build_result_for_universe(
+        res, eligible_count, eligible_brands = _build_result_for_universe(
             portfolio_name=name,
             products_universe=ps,
             portfolio_level=portfolio_level,
@@ -361,14 +423,18 @@ def build_portfolios(
             trunc_rejected=preview,
         )
         portfolios.append(res)
-        eligible_products_acc += res.summary.products_covered
+        eligible_products_acc += eligible_count
+        # Union brands to deduplicate across universes
+        eligible_brands_set.update(eligible_brands)
+        # Propagate diagnostics from each universe
+        all_diagnostics.extend(res.rejected)
 
     filter_summary = _compute_filter_summary(
         products_total=total_products,
         eligible_products=eligible_products_acc,
         rejected_products=max(0, total_products - eligible_products_acc),
         brands_total=total_brands,
-        eligible_brands=total_brands,
+        eligible_brands=len(eligible_brands_set),
         categories_total=total_categories,
         eligible_categories=len(universes),
     )
@@ -378,7 +444,7 @@ def build_portfolios(
         request=request,
         filter_summary=filter_summary,
         portfolios=portfolios,
-        diagnostics=[],
+        diagnostics=all_diagnostics,
     )
     if preview:
         return PreviewResponse(**resp.model_dump(), truncated=True)

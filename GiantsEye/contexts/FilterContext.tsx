@@ -39,8 +39,8 @@ const initialState: PortfolioFilterState = {
   purchaseDiscount: 0.3,
   maxConcentrationPct: 40,
 
-  includeCategories: new Set(),
-  includeBrands: new Set(),
+  allowCategories: new Set(),
+  allowBrands: new Set(),
   excludeCategories: new Set(),
   excludeBrands: new Set(),
   excludeAsins: new Set(),
@@ -62,8 +62,8 @@ const initialState: PortfolioFilterState = {
 // ---------------------------------------------------------------------------
 
 type SetField =
-  | "includeCategories"
-  | "includeBrands"
+  | "allowCategories"
+  | "allowBrands"
   | "excludeCategories"
   | "excludeBrands"
   | "excludeAsins"
@@ -133,8 +133,8 @@ function stateToPreset(
     excludeAsins: Array.from(state.excludeAsins),
     excludeVariationFamilies: Array.from(state.excludeVariationFamilies),
     excludeApprovalStatuses: Array.from(state.excludeApprovalStatuses),
-    includeCategories: Array.from(state.includeCategories),
-    includeBrands: Array.from(state.includeBrands),
+    allowCategories: Array.from(state.allowCategories),
+    allowBrands: Array.from(state.allowBrands),
     asinParameters: state.asinParameters.map((p) => ({ ...p })),
   };
 }
@@ -157,8 +157,8 @@ function applyPresetToState(
     excludeAsins: new Set(preset.excludeAsins),
     excludeVariationFamilies: new Set(preset.excludeVariationFamilies),
     excludeApprovalStatuses: new Set(preset.excludeApprovalStatuses),
-    includeCategories: new Set(preset.includeCategories),
-    includeBrands: new Set(preset.includeBrands),
+    allowCategories: new Set(preset.allowCategories),
+    allowBrands: new Set(preset.allowBrands),
     asinParameters: preset.asinParameters.map((p) => ({ ...p })),
     activePreset: preset,
     lastUpdated: Date.now(),
@@ -214,8 +214,8 @@ function filterReducer(
         workbookId: meta.workbook_id,
         fileMetadata: meta,
         asinParameters: asinParams,
-        includeCategories: defaultIncludeSet(allCategories),
-        includeBrands: defaultIncludeSet(allBrands),
+        allowCategories: new Set(),  // empty = all allowed
+        allowBrands: new Set(),      // empty = all allowed
         displayMode: state.displayMode,
         savedPresets: state.savedPresets,
         lastUpdated: Date.now(),
@@ -292,8 +292,8 @@ function filterReducer(
         moq: 10,
         purchaseDiscount: 0.3,
         maxConcentrationPct: 40,
-        includeCategories: defaultIncludeSet(opts["category"] ?? []),
-        includeBrands: defaultIncludeSet(opts["brand"] ?? []),
+        allowCategories: new Set(),
+        allowBrands: new Set(),
         excludeCategories: new Set(),
         excludeBrands: new Set(),
         excludeAsins: new Set(),

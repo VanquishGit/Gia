@@ -1,0 +1,1 @@
+Uses `next-themes` for theme state management and `lucide-react` for iconography.

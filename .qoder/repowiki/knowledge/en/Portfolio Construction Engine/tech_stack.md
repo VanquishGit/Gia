@@ -1,0 +1,1 @@
+FastAPI with Pydantic v2 for validation; openpyxl for workbook parsing; XlsxWriter for in-memory Excel generation; numpy for numeric operations.

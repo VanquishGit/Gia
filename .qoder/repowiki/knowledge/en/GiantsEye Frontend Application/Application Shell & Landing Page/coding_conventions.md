@@ -1,0 +1,3 @@
+- Use of `asChild` prop on `Button` components to render `Link` elements for accessible navigation.
+- Consistent use of `Card` components with `CardHeader` and `CardContent` for structured content blocks on the landing page.
+- Global theme management via `ThemeProvider` with `attribute="class"` and `defaultTheme="system"` in the root layout.

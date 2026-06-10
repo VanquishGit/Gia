@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: asin_ranking_tool
+title: ASIN Opportunity Scoring & Reporting Pipeline
+scope:
+    - asinRanking/
+source_files: []
+depends_on: []
+related_to:
+    - path: pcm_engine
+    - path: giants_eye_frontend

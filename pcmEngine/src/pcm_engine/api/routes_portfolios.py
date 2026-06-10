@@ -14,19 +14,20 @@ router = APIRouter(tags=["portfolios"])
 
 
 def _get_workbook_data(workbook_id: str):
-    """Retrieve cached workbook and return (products_dicts, brand_analysis_rows)."""
+    """Retrieve cached workbook and return (products_dicts, brand_analysis_rows, option_fields_brands)."""
     workbook = cache.get(workbook_id)
     if workbook is None:
         raise HTTPException(status_code=404, detail="WORKBOOK_NOT_FOUND")
 
     workbook_products = [p.model_dump() for p in workbook.products]
     brand_analysis_rows = workbook.brands if workbook.brands else None
-    return workbook_products, brand_analysis_rows
+    option_fields_brands = workbook.option_fields.get("brand", [])
+    return workbook_products, brand_analysis_rows, option_fields_brands
 
 
 @router.post("/portfolios/preview", response_model=PreviewResponse)
 def preview_portfolios(req: PreviewRequest) -> PreviewResponse:
-    workbook_products, brand_rows = _get_workbook_data(req.workbook_id)
+    workbook_products, brand_rows, option_brands = _get_workbook_data(req.workbook_id)
 
     resp = build_portfolios(
         workbook_products=workbook_products,
@@ -34,6 +35,7 @@ def preview_portfolios(req: PreviewRequest) -> PreviewResponse:
         request=req,
         preview=True,
         brand_analysis_rows=brand_rows,
+        option_fields_brands=option_brands,
     )
 
     if not isinstance(resp, PreviewResponse):
@@ -43,7 +45,7 @@ def preview_portfolios(req: PreviewRequest) -> PreviewResponse:
 
 @router.post("/portfolios/build", response_model=BuildResponse)
 def build_portfolios_endpoint(req: BuildRequest) -> BuildResponse:
-    workbook_products, brand_rows = _get_workbook_data(req.workbook_id)
+    workbook_products, brand_rows, option_brands = _get_workbook_data(req.workbook_id)
 
     resp = build_portfolios(
         workbook_products=workbook_products,
@@ -51,6 +53,7 @@ def build_portfolios_endpoint(req: BuildRequest) -> BuildResponse:
         request=req,
         preview=False,
         brand_analysis_rows=brand_rows,
+        option_fields_brands=option_brands,
     )
 
     if isinstance(resp, PreviewResponse):
@@ -60,7 +63,7 @@ def build_portfolios_endpoint(req: BuildRequest) -> BuildResponse:
 
 @router.post("/portfolios/export", response_class=Response)
 def export_portfolios_endpoint(req: ExportRequest) -> Response:
-    workbook_products, brand_rows = _get_workbook_data(req.workbook_id)
+    workbook_products, brand_rows, option_brands = _get_workbook_data(req.workbook_id)
 
     build_resp = build_portfolios(
         workbook_products=workbook_products,
@@ -68,6 +71,7 @@ def export_portfolios_endpoint(req: ExportRequest) -> Response:
         request=req,
         preview=False,
         brand_analysis_rows=brand_rows,
+        option_fields_brands=option_brands,
     )
 
     if not isinstance(build_resp, BuildResponse):

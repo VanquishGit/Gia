@@ -1,0 +1,10 @@
+schema_version: 1
+module_path: giants_eye_frontend/core_pages
+title: Application Shell & Landing Page
+scope:
+    - GiantsEye/app/page.tsx
+    - GiantsEye/app/layout.tsx
+    - GiantsEye/app/globals.css
+source_files: []
+depends_on: []
+related_to: []

@@ -1,0 +1,4 @@
+- The system follows a client-server architecture where the `GiantsEye` Next.js application acts as the UI shell and API gateway.
+- A Next.js rewrite rule in `next.config.ts` proxies all `/api/v1/*` requests to the `pcmEngine` FastAPI backend, abstracting the backend's location and handling CORS during development.
+- `pcmEngine` serves as the deterministic computation engine, exposing REST endpoints for workbook parsing, portfolio previewing, and XLSX export.
+- `asinRanking` operates as a decoupled offline pipeline that generates the initial scored workbooks (inputs) consumed by `pcmEngine`, establishing a data-dependency chain: Raw Data → `asinRanking` → Scored Workbook → `pcmEngine` → `GiantsEye`.

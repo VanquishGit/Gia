@@ -1,0 +1,3 @@
+- Uses Next.js App Router with server-side root layouts and client-side interactive components marked with 'use client'.
+- Adopts shadcn/ui component architecture with Radix UI primitives and Tailwind CSS for styling.
+- Centralizes navigation configuration in a dedicated `lib/nav-links.ts` module consumed by the sidebar component.

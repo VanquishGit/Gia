@@ -1,0 +1,3 @@
+- Pure core logic modules (e.g., filtering, ranking) avoid external I/O and framework dependencies, relying only on standard data structures and dataclasses.
+- Pydantic models are used consistently for both API request/response contracts and internal canonical data representations (e.g., ParsedWorkbook).
+- Deterministic tie-breaking rules are explicitly defined in sorting keys (e.g., ranking by score, then quality, then revenue) to ensure reproducible portfolio selections.

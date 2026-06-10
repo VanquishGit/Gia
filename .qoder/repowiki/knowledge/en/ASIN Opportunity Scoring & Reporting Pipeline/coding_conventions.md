@@ -1,0 +1,4 @@
+- Helper functions for safe numeric parsing (`safe_float`, `safe_int`, `parse_pct`) are centralized in `helpers.py` and used extensively in `ingest.py` and `scoring.py` to handle messy CSV data.
+- Database interactions use parameterized queries and explicit transaction management, with schema evolution handled by an integer-based `PRAGMA user_version` migration system in `db.py`.
+- Scoring logic relies on relative percentile ranking within a dataset (computed in `scoring.py`) rather than absolute thresholds, ensuring scores reflect the specific opportunity set being analyzed.
+- Export formatting in `export.py` uses a consistent pattern of defining named `xlsxwriter` format objects (e.g., `header`, `money_fmt`, `pct_fmt`) at the start of the workbook generation process.

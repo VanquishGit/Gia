@@ -1,0 +1,1 @@
+FastAPI backend that ingests scored Excel workbooks to construct and export optimized sourcing portfolios using deterministic filtering, scoring, and greedy selection.

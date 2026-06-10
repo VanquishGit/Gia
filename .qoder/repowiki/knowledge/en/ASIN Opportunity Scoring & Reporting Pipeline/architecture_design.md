@@ -1,0 +1,6 @@
+- **Entry Point**: `asin_ranking.cli:main` exposes a subcommand-based CLI (`import-dataset`, `analyze`, `export-xlsx`, etc.) via `pyproject.toml` console scripts.
+- **Data Layer**: `db.py` manages a versioned SQLite schema with migrations, storing raw/normalized products, reference category stats, scoring runs, and export metadata.
+- **Ingestion**: `ingest.py` maps variable Keepa CSV headers to a canonical schema, handling parsing of complex fields like subcategory ranks and seller info.
+- **Scoring Engine**: `scoring.py` implements the core logic, aggregating product variations, computing derived metrics (e.g., fee ratios, price volatility), and calculating pillar-based scores (Demand, Competition, Economics, Listing) with risk multipliers.
+- **Reference Data**: `reference.py` seeds and manages global category statistics and aliases to normalize category names across datasets.
+- **Export**: `export.py` generates multi-sheet XLSX workbooks with summary dashboards, ranked products, brand/category analysis, and drilldowns, while `approval.py` merges external seller approval statuses into existing reports.

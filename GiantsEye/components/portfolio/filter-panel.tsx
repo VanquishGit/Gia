@@ -486,44 +486,14 @@ export function FilterPanel() {
 
       <Separator />
 
-      {/* ============ INCLUDE FILTERS ============ */}
+      {/* ============ ALLOW/BLOCK FILTERS ============ */}
       <FilterSection
-        title="Include Filters"
-        icon={Filter}
-        badge={state.includeCategories.size + state.includeBrands.size || undefined}
-      >
-        <div className="space-y-3">
-          <div>
-            <Label className="text-xs font-medium mb-1 block">Include Categories</Label>
-            <FilterMultiSelect
-              items={opts["category"] || []}
-              selected={state.includeCategories}
-              field="includeCategories"
-              mode="include"
-              label="categories"
-            />
-          </div>
-          <div>
-            <Label className="text-xs font-medium mb-1 block">Include Brands</Label>
-            <FilterMultiSelect
-              items={opts["brand"] || []}
-              selected={state.includeBrands}
-              field="includeBrands"
-              mode="include"
-              label="brands"
-            />
-          </div>
-        </div>
-      </FilterSection>
-
-      <Separator />
-
-      {/* ============ EXCLUDE FILTERS ============ */}
-      <FilterSection
-        title="Exclude Filters"
+        title="Allow/Block Filters"
         icon={Filter}
         badge={
-          state.excludeCategories.size +
+          state.allowCategories.size +
+            state.excludeCategories.size +
+            state.allowBrands.size +
             state.excludeBrands.size +
             state.excludeAsins.size +
             state.excludeVariationFamilies.size +
@@ -532,53 +502,61 @@ export function FilterPanel() {
       >
         <div className="space-y-3">
           <div>
-            <Label className="text-xs font-medium mb-1 block">Exclude Categories</Label>
+            <Label className="text-xs font-medium mb-1 block">Categories</Label>
             <FilterMultiSelect
               items={opts["category"] || []}
-              selected={state.excludeCategories}
-              field="excludeCategories"
-              mode="exclude"
+              allowed={state.allowCategories}
+              excluded={state.excludeCategories}
+              allowField="allowCategories"
+              excludeField="excludeCategories"
               label="categories"
             />
           </div>
           <div>
-            <Label className="text-xs font-medium mb-1 block">Exclude Brands</Label>
+            <Label className="text-xs font-medium mb-1 block">Brands</Label>
             <FilterMultiSelect
               items={opts["brand"] || []}
-              selected={state.excludeBrands}
-              field="excludeBrands"
-              mode="exclude"
+              allowed={state.allowBrands}
+              excluded={state.excludeBrands}
+              allowField="allowBrands"
+              excludeField="excludeBrands"
               label="brands"
             />
           </div>
           <div>
-            <Label className="text-xs font-medium mb-1 block">Exclude ASINs</Label>
+            <Label className="text-xs font-medium mb-1 block">ASINs</Label>
             <FilterMultiSelect
               items={opts["asin"] || []}
-              selected={state.excludeAsins}
-              field="excludeAsins"
-              mode="exclude"
+              allowed={new Set()}
+              excluded={state.excludeAsins}
+              allowField="excludeAsins"
+              excludeField="excludeAsins"
               label="ASINs"
+              hasAllow={false}
             />
           </div>
           <div>
-            <Label className="text-xs font-medium mb-1 block">Exclude Variation Families</Label>
+            <Label className="text-xs font-medium mb-1 block">Variation Families</Label>
             <FilterMultiSelect
               items={opts["variation_family"] || []}
-              selected={state.excludeVariationFamilies}
-              field="excludeVariationFamilies"
-              mode="exclude"
+              allowed={new Set()}
+              excluded={state.excludeVariationFamilies}
+              allowField="excludeVariationFamilies"
+              excludeField="excludeVariationFamilies"
               label="variation families"
+              hasAllow={false}
             />
           </div>
           <div>
-            <Label className="text-xs font-medium mb-1 block">Exclude Approval Status</Label>
+            <Label className="text-xs font-medium mb-1 block">Approval Status</Label>
             <FilterMultiSelect
               items={opts["approval_status"] || []}
-              selected={state.excludeApprovalStatuses}
-              field="excludeApprovalStatuses"
-              mode="exclude"
+              allowed={new Set()}
+              excluded={state.excludeApprovalStatuses}
+              allowField="excludeApprovalStatuses"
+              excludeField="excludeApprovalStatuses"
               label="approval statuses"
+              hasAllow={false}
             />
           </div>
         </div>

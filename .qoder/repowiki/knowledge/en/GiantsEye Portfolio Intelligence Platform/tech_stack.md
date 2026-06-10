@@ -1,0 +1,1 @@
+The platform integrates a TypeScript/Next.js frontend with Python-based microservices (`pcmEngine` and `asinRanking`), using XLSX as the primary data interchange format between the scoring pipeline and the construction engine.

@@ -1,0 +1,2 @@
+- **Core**: Python 3.11+ with `pandas` for reference data ingestion and `xlsxwriter`/`openpyxl`/`xlrd` for robust Excel I/O.
+- **Storage**: SQLite with WAL mode and custom migration support in `db.py`.

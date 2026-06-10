@@ -1,0 +1,1 @@
+Next.js 16, React 19, Tailwind CSS 4, shadcn/ui (Radix primitives), Lucide icons

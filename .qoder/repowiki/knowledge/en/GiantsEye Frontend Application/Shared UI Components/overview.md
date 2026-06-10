@@ -1,0 +1,1 @@
+Provides core layout and theme management components for the GiantsEye application.
