@@ -364,9 +364,17 @@ const FilterContext = createContext<FilterContextValue | null>(null);
 
 export function FilterProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(filterReducer, initialState);
-  const [matchCounts, setMatchCounts] = useState({ brands: 0, asins: 0 });
+  const [previewCounts, setPreviewCounts] = useState<{
+    brands: number;
+    asins: number;
+  } | null>(null);
   const [matchCountsLoading, setMatchCountsLoading] = useState(false);
   const previewRequestId = useRef(0);
+
+  const matchCounts = previewCounts ?? {
+    brands: state.fileMetadata?.total_brands ?? 0,
+    asins: state.fileMetadata?.total_products ?? 0,
+  };
 
   // Hydrate presets from localStorage on mount
   useEffect(() => {
@@ -378,11 +386,7 @@ export function FilterProvider({ children }: { children: ReactNode }) {
 
   // Live filter counts via pcmEngine preview API
   useEffect(() => {
-    if (!state.workbookId || !state.fileMetadata) {
-      setMatchCounts({ brands: 0, asins: 0 });
-      setMatchCountsLoading(false);
-      return;
-    }
+    if (!state.workbookId || !state.fileMetadata) return;
 
     const requestId = ++previewRequestId.current;
     const fallback = {
@@ -398,13 +402,13 @@ export function FilterProvider({ children }: { children: ReactNode }) {
       try {
         const resp = await previewPortfolio(req);
         if (previewRequestId.current !== requestId) return;
-        setMatchCounts({
+        setPreviewCounts({
           brands: resp.filter_summary.eligible_brands,
           asins: resp.filter_summary.eligible_products,
         });
       } catch {
         if (previewRequestId.current !== requestId) return;
-        setMatchCounts(fallback);
+        setPreviewCounts(fallback);
       } finally {
         if (previewRequestId.current === requestId) {
           setMatchCountsLoading(false);

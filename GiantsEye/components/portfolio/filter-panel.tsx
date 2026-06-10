@@ -40,7 +40,6 @@ import {
   Filter,
   Trash2,
 } from "lucide-react";
-import type { FilterPreset } from "@/lib/types";
 
 // ---------------------------------------------------------------------------
 // Sub-components
@@ -309,7 +308,7 @@ function categorizeParam(key: string): "brand" | "category" | "product" {
 // ---------------------------------------------------------------------------
 
 export function FilterPanel() {
-  const { state, dispatch, matchCounts } = useFilter();
+  const { state, dispatch } = useFilter();
   const disabled = !state.fileMetadata;
   const opts = state.fileMetadata?.option_fields ?? {};
 
