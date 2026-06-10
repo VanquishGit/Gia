@@ -7,4 +7,3 @@ source_files: []
 depends_on: []
 related_to:
     - path: pcm_engine
-    - path: asin_ranking_tool

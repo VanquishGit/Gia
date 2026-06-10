@@ -1,2 +1,0 @@
-- API versioning is enforced via a `/api/v1` prefix across both the Next.js rewrite configuration and the FastAPI router definitions.
-- Python services (`pcmEngine` and `asinRanking`) utilize `pyproject.toml` for dependency management and package metadata.

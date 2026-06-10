@@ -1,3 +1,3 @@
-- Install: `python -m pip install -e .[dev]`
-- Run: `uvicorn pcm_engine.main:app --reload --port 8000`
-- Test: `pytest -q`
+- **Installation**: Requires Python >=3.11; install with `python -m pip install -e .[dev]` from the `pcmEngine/` directory.
+- **Execution**: Start the server with `uvicorn pcm_engine.main:app --reload --port 8000` or use the entry point `pcm-engine`.
+- **Testing**: Run the suite with `pytest -q`, which covers API smoke tests and phase-specific unit tests for core logic.

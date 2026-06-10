@@ -387,6 +387,8 @@ export function FilterProvider({ children }: { children: ReactNode }) {
   // Live filter counts via pcmEngine preview API
   useEffect(() => {
     if (!state.workbookId || !state.fileMetadata) return;
+    // Don't call preview API until grouping is configured
+    if (state.groupBy === null || state.groupMode === null) return;
 
     const requestId = ++previewRequestId.current;
     const fallback = {
@@ -417,7 +419,7 @@ export function FilterProvider({ children }: { children: ReactNode }) {
     }, 350);
 
     return () => clearTimeout(timer);
-  }, [state.workbookId, state.lastUpdated, state.fileMetadata]);
+  }, [state.workbookId, state.lastUpdated, state.fileMetadata, state.groupBy, state.groupMode]);
 
   const createPreset = (name: string) => {
     return stateToPreset(state, name);

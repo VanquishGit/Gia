@@ -1,1 +1,4 @@
-FastAPI with Pydantic v2 for validation; openpyxl for workbook parsing; XlsxWriter for in-memory Excel generation; numpy for numeric operations.
+- **Web Framework**: FastAPI with Uvicorn for async HTTP serving.
+- **Data Processing**: `openpyxl` for reading input workbooks and `XlsxWriter` for generating binary Excel exports.
+- **Validation**: Pydantic v2 for request/response modeling and settings management via `pydantic-settings`.
+- **Math**: `numpy` for numerical operations in brand scoring and ranking.

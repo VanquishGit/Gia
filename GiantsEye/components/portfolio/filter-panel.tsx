@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useFilter } from "@/contexts/FilterContext";
 import { FilterMultiSelect } from "@/components/portfolio/filter-multi-select";
+import { AllowBlockFiltersSection } from "@/components/portfolio/filter-sections";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -312,6 +313,9 @@ export function FilterPanel() {
   const disabled = !state.fileMetadata;
   const opts = state.fileMetadata?.option_fields ?? {};
 
+  // Check if grouping & presentation are configured
+  const isGroupingConfigured = state.groupBy !== null && state.groupMode !== null;
+
   // Categorize ASIN parameters
   const productParams = state.asinParameters.filter((p) => categorizeParam(p.key) === "product");
   const brandParams = state.asinParameters.filter((p) => categorizeParam(p.key) === "brand");
@@ -487,80 +491,10 @@ export function FilterPanel() {
       <Separator />
 
       {/* ============ ALLOW/BLOCK FILTERS ============ */}
-      <FilterSection
-        title="Allow/Block Filters"
-        icon={Filter}
-        badge={
-          state.allowCategories.size +
-            state.excludeCategories.size +
-            state.allowBrands.size +
-            state.excludeBrands.size +
-            state.excludeAsins.size +
-            state.excludeVariationFamilies.size +
-            state.excludeApprovalStatuses.size || undefined
-        }
-      >
-        <div className="space-y-3">
-          <div>
-            <Label className="text-xs font-medium mb-1 block">Categories</Label>
-            <FilterMultiSelect
-              items={opts["category"] || []}
-              allowed={state.allowCategories}
-              excluded={state.excludeCategories}
-              allowField="allowCategories"
-              excludeField="excludeCategories"
-              label="categories"
-            />
-          </div>
-          <div>
-            <Label className="text-xs font-medium mb-1 block">Brands</Label>
-            <FilterMultiSelect
-              items={opts["brand"] || []}
-              allowed={state.allowBrands}
-              excluded={state.excludeBrands}
-              allowField="allowBrands"
-              excludeField="excludeBrands"
-              label="brands"
-            />
-          </div>
-          <div>
-            <Label className="text-xs font-medium mb-1 block">ASINs</Label>
-            <FilterMultiSelect
-              items={opts["asin"] || []}
-              allowed={new Set()}
-              excluded={state.excludeAsins}
-              allowField="excludeAsins"
-              excludeField="excludeAsins"
-              label="ASINs"
-              hasAllow={false}
-            />
-          </div>
-          <div>
-            <Label className="text-xs font-medium mb-1 block">Variation Families</Label>
-            <FilterMultiSelect
-              items={opts["variation_family"] || []}
-              allowed={new Set()}
-              excluded={state.excludeVariationFamilies}
-              allowField="excludeVariationFamilies"
-              excludeField="excludeVariationFamilies"
-              label="variation families"
-              hasAllow={false}
-            />
-          </div>
-          <div>
-            <Label className="text-xs font-medium mb-1 block">Approval Status</Label>
-            <FilterMultiSelect
-              items={opts["approval_status"] || []}
-              allowed={new Set()}
-              excluded={state.excludeApprovalStatuses}
-              allowField="excludeApprovalStatuses"
-              excludeField="excludeApprovalStatuses"
-              label="approval statuses"
-              hasAllow={false}
-            />
-          </div>
-        </div>
-      </FilterSection>
+      <AllowBlockFiltersSection
+        isConfigured={isGroupingConfigured}
+        FilterSection={FilterSection}
+      />
 
       <Separator />
 
@@ -570,13 +504,21 @@ export function FilterPanel() {
           <FilterSection
             title="Ranked Products Metrics"
             icon={SlidersHorizontal}
-            badge={productParams.length}
+            badge={isGroupingConfigured ? productParams.length : undefined}
           >
-            <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-              {productParams.map((p) => (
-                <ParameterRangeInput key={p.key} param={p} />
-              ))}
-            </div>
+            {!isGroupingConfigured ? (
+              <div className="flex items-center justify-center py-6 text-center">
+                <p className="text-xs text-muted-foreground">
+                  Set <strong>Grouping & Presentation</strong> to enable
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                {productParams.map((p) => (
+                  <ParameterRangeInput key={p.key} param={p} />
+                ))}
+              </div>
+            )}
           </FilterSection>
           <Separator />
         </>
@@ -588,13 +530,21 @@ export function FilterPanel() {
           <FilterSection
             title="Brand Analysis Metrics"
             icon={SlidersHorizontal}
-            badge={brandParams.length}
+            badge={isGroupingConfigured ? brandParams.length : undefined}
           >
-            <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-              {brandParams.map((p) => (
-                <ParameterRangeInput key={p.key} param={p} />
-              ))}
-            </div>
+            {!isGroupingConfigured ? (
+              <div className="flex items-center justify-center py-6 text-center">
+                <p className="text-xs text-muted-foreground">
+                  Set <strong>Grouping & Presentation</strong> to enable
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                {brandParams.map((p) => (
+                  <ParameterRangeInput key={p.key} param={p} />
+                ))}
+              </div>
+            )}
           </FilterSection>
           <Separator />
         </>
@@ -605,13 +555,21 @@ export function FilterPanel() {
         <FilterSection
           title="Category Metrics"
           icon={SlidersHorizontal}
-          badge={categoryParams.length}
+          badge={isGroupingConfigured ? categoryParams.length : undefined}
         >
-          <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-            {categoryParams.map((p) => (
-              <ParameterRangeInput key={p.key} param={p} />
-            ))}
-          </div>
+          {!isGroupingConfigured ? (
+            <div className="flex items-center justify-center py-6 text-center">
+              <p className="text-xs text-muted-foreground">
+                Set <strong>Grouping & Presentation</strong> to enable
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+              {categoryParams.map((p) => (
+                <ParameterRangeInput key={p.key} param={p} />
+              ))}
+            </div>
+          )}
         </FilterSection>
       )}
 
@@ -620,13 +578,21 @@ export function FilterPanel() {
         <FilterSection
           title="All Parameters"
           icon={SlidersHorizontal}
-          badge={state.asinParameters.length}
+          badge={isGroupingConfigured ? state.asinParameters.length : undefined}
         >
-          <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
-            {state.asinParameters.map((p) => (
-              <ParameterRangeInput key={p.key} param={p} />
-            ))}
-          </div>
+          {!isGroupingConfigured ? (
+            <div className="flex items-center justify-center py-6 text-center">
+              <p className="text-xs text-muted-foreground">
+                Set <strong>Grouping & Presentation</strong> to enable
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
+              {state.asinParameters.map((p) => (
+                <ParameterRangeInput key={p.key} param={p} />
+              ))}
+            </div>
+          )}
         </FilterSection>
       )}
     </div>

@@ -2,6 +2,106 @@ schema_version: 1
 module_path: ""
 title: GiantsEye Portfolio Intelligence Platform
 scope:
+    - .qoder\repowiki\en\content\API Reference Documentation\API Reference Documentation.md
+    - .qoder\repowiki\en\content\API Reference Documentation\API Schemas and Data Models\API Schemas and Data Models.md
+    - .qoder\repowiki\en\content\API Reference Documentation\API Schemas and Data Models\Enum Definitions and Constants.md
+    - .qoder\repowiki\en\content\API Reference Documentation\API Schemas and Data Models\Filter Models and Configuration.md
+    - .qoder\repowiki\en\content\API Reference Documentation\API Schemas and Data Models\Request and Response Models.md
+    - .qoder\repowiki\en\content\API Reference Documentation\Client Integration Guide.md
+    - .qoder\repowiki\en\content\API Reference Documentation\Health Check Endpoints.md
+    - .qoder\repowiki\en\content\API Reference Documentation\Portfolio Construction API\Portfolio Build Endpoint.md
+    - .qoder\repowiki\en\content\API Reference Documentation\Portfolio Construction API\Portfolio Construction API.md
+    - .qoder\repowiki\en\content\API Reference Documentation\Portfolio Construction API\Portfolio Export Endpoint.md
+    - .qoder\repowiki\en\content\API Reference Documentation\Portfolio Construction API\Portfolio Preview Endpoint.md
+    - .qoder\repowiki\en\content\API Reference Documentation\Workbook Management API\Workbook Inspection Endpoint.md
+    - .qoder\repowiki\en\content\API Reference Documentation\Workbook Management API\Workbook Management API.md
+    - .qoder\repowiki\en\content\API Reference Documentation\Workbook Management API\Workbook Parse Endpoint.md
+    - .qoder\repowiki\en\content\Backend API Service (pcmEngine)\Backend API Service (pcmEngine).md
+    - .qoder\repowiki\en\content\Backend API Service (pcmEngine)\Business Logic Services\Brand Scoring Engine.md
+    - .qoder\repowiki\en\content\Backend API Service (pcmEngine)\Business Logic Services\Business Logic Services.md
+    - .qoder\repowiki\en\content\Backend API Service (pcmEngine)\Business Logic Services\Data Transformation Pipeline.md
+    - .qoder\repowiki\en\content\Backend API Service (pcmEngine)\Business Logic Services\Filtering System.md
+    - .qoder\repowiki\en\content\Backend API Service (pcmEngine)\Business Logic Services\Grouping Strategies.md
+    - .qoder\repowiki\en\content\Backend API Service (pcmEngine)\Business Logic Services\Metadata Builder Service.md
+    - .qoder\repowiki\en\content\Backend API Service (pcmEngine)\Business Logic Services\Ranking Algorithms.md
+    - .qoder\repowiki\en\content\Backend API Service (pcmEngine)\Data Models and Schemas.md
+    - .qoder\repowiki\en\content\Backend API Service (pcmEngine)\FastAPI Application Setup.md
+    - .qoder\repowiki\en\content\Backend API Service (pcmEngine)\Health Check Endpoint.md
+    - .qoder\repowiki\en\content\Backend API Service (pcmEngine)\Portfolio Construction API\Portfolio Build Endpoint.md
+    - .qoder\repowiki\en\content\Backend API Service (pcmEngine)\Portfolio Construction API\Portfolio Construction API.md
+    - .qoder\repowiki\en\content\Backend API Service (pcmEngine)\Portfolio Construction API\Portfolio Engine Integration.md
+    - .qoder\repowiki\en\content\Backend API Service (pcmEngine)\Portfolio Construction API\Portfolio Export Endpoint.md
+    - .qoder\repowiki\en\content\Backend API Service (pcmEngine)\Portfolio Construction API\Portfolio Preview Endpoint.md
+    - .qoder\repowiki\en\content\Backend API Service (pcmEngine)\Workbook Management API\Workbook Caching.md
+    - .qoder\repowiki\en\content\Backend API Service (pcmEngine)\Workbook Management API\Workbook Inspection.md
+    - .qoder\repowiki\en\content\Backend API Service (pcmEngine)\Workbook Management API\Workbook Management API.md
+    - .qoder\repowiki\en\content\Backend API Service (pcmEngine)\Workbook Management API\Workbook Parsing.md
+    - .qoder\repowiki\en\content\Configuration and Deployment.md
+    - .qoder\repowiki\en\content\Core Business Logic\Brand Scoring Algorithms.md
+    - .qoder\repowiki\en\content\Core Business Logic\Core Business Logic.md
+    - .qoder\repowiki\en\content\Core Business Logic\Data Transformation Pipelines.md
+    - .qoder\repowiki\en\content\Core Business Logic\Filtering System.md
+    - .qoder\repowiki\en\content\Core Business Logic\Portfolio Construction Engine.md
+    - .qoder\repowiki\en\content\Data Processing Service (asinRanking)\CLI Interface and Commands\Analysis and Run Management.md
+    - .qoder\repowiki\en\content\Data Processing Service (asinRanking)\CLI Interface and Commands\CLI Interface and Commands.md
+    - .qoder\repowiki\en\content\Data Processing Service (asinRanking)\CLI Interface and Commands\Data Import and Processing.md
+    - .qoder\repowiki\en\content\Data Processing Service (asinRanking)\CLI Interface and Commands\Database Setup Commands.md
+    - .qoder\repowiki\en\content\Data Processing Service (asinRanking)\CLI Interface and Commands\Export and Reporting Commands.md
+    - .qoder\repowiki\en\content\Data Processing Service (asinRanking)\CLI Interface and Commands\Reference Set Management.md
+    - .qoder\repowiki\en\content\Data Processing Service (asinRanking)\Data Ingestion and Processing.md
+    - .qoder\repowiki\en\content\Data Processing Service (asinRanking)\Data Processing Service (asinRanking).md
+    - .qoder\repowiki\en\content\Data Processing Service (asinRanking)\Database Operations and Management.md
+    - .qoder\repowiki\en\content\Data Processing Service (asinRanking)\Export and Reporting.md
+    - .qoder\repowiki\en\content\Data Processing Service (asinRanking)\Scoring Algorithm and Analytics.md
+    - .qoder\repowiki\en\content\Developer Guidelines.md
+    - .qoder\repowiki\en\content\Frontend Application (GiantsEye)\Application Setup and Configuration.md
+    - .qoder\repowiki\en\content\Frontend Application (GiantsEye)\File Upload and Processing.md
+    - .qoder\repowiki\en\content\Frontend Application (GiantsEye)\Filter System and State Management.md
+    - .qoder\repowiki\en\content\Frontend Application (GiantsEye)\Frontend Application (GiantsEye).md
+    - .qoder\repowiki\en\content\Frontend Application (GiantsEye)\Navigation and Theming System.md
+    - .qoder\repowiki\en\content\Frontend Application (GiantsEye)\Portfolio Builder Component.md
+    - .qoder\repowiki\en\content\Frontend Application (GiantsEye)\Results Display and Export.md
+    - .qoder\repowiki\en\content\Frontend Application (GiantsEye)\UI Component Library.md
+    - .qoder\repowiki\en\content\Project Overview\Core Features.md
+    - .qoder\repowiki\en\content\Project Overview\Getting Started.md
+    - .qoder\repowiki\en\content\Project Overview\Project Overview.md
+    - .qoder\repowiki\en\content\Project Overview\System Architecture.md
+    - .qoder\repowiki\en\content\Project Overview\Technology Stack.md
+    - .qoder\repowiki\en\content\Testing and Quality Assurance.md
+    - .qoder\repowiki\en\meta\repowiki-metadata.json
+    - .qoder\repowiki\knowledge\en\ASIN Opportunity Scoring & Reporting Pipeline\_module.yaml
+    - .qoder\repowiki\knowledge\en\ASIN Opportunity Scoring & Reporting Pipeline\architecture_design.md
+    - .qoder\repowiki\knowledge\en\ASIN Opportunity Scoring & Reporting Pipeline\coding_conventions.md
+    - .qoder\repowiki\knowledge\en\ASIN Opportunity Scoring & Reporting Pipeline\overview.md
+    - .qoder\repowiki\knowledge\en\ASIN Opportunity Scoring & Reporting Pipeline\tech_stack.md
+    - .qoder\repowiki\knowledge\en\ASIN Opportunity Scoring & Reporting Pipeline\unique_setup_and_commands.md
+    - .qoder\repowiki\knowledge\en\GiantsEye Frontend Application\Application Shell & Landing Page\_module.yaml
+    - .qoder\repowiki\knowledge\en\GiantsEye Frontend Application\Application Shell & Landing Page\architecture_design.md
+    - .qoder\repowiki\knowledge\en\GiantsEye Frontend Application\Application Shell & Landing Page\coding_conventions.md
+    - .qoder\repowiki\knowledge\en\GiantsEye Frontend Application\Application Shell & Landing Page\overview.md
+    - .qoder\repowiki\knowledge\en\GiantsEye Frontend Application\Application Shell & Landing Page\tech_stack.md
+    - .qoder\repowiki\knowledge\en\GiantsEye Frontend Application\Shared UI Components\_module.yaml
+    - .qoder\repowiki\knowledge\en\GiantsEye Frontend Application\Shared UI Components\architecture_design.md
+    - .qoder\repowiki\knowledge\en\GiantsEye Frontend Application\Shared UI Components\coding_conventions.md
+    - .qoder\repowiki\knowledge\en\GiantsEye Frontend Application\Shared UI Components\overview.md
+    - .qoder\repowiki\knowledge\en\GiantsEye Frontend Application\Shared UI Components\tech_stack.md
+    - .qoder\repowiki\knowledge\en\GiantsEye Frontend Application\_module.yaml
+    - .qoder\repowiki\knowledge\en\GiantsEye Frontend Application\architecture_design.md
+    - .qoder\repowiki\knowledge\en\GiantsEye Frontend Application\coding_conventions.md
+    - .qoder\repowiki\knowledge\en\GiantsEye Frontend Application\overview.md
+    - .qoder\repowiki\knowledge\en\GiantsEye Frontend Application\tech_stack.md
+    - .qoder\repowiki\knowledge\en\GiantsEye Portfolio Intelligence Platform\_module.yaml
+    - .qoder\repowiki\knowledge\en\GiantsEye Portfolio Intelligence Platform\architecture_design.md
+    - .qoder\repowiki\knowledge\en\GiantsEye Portfolio Intelligence Platform\coding_conventions.md
+    - .qoder\repowiki\knowledge\en\GiantsEye Portfolio Intelligence Platform\overview.md
+    - .qoder\repowiki\knowledge\en\GiantsEye Portfolio Intelligence Platform\tech_stack.md
+    - .qoder\repowiki\knowledge\en\Portfolio Construction Engine\_module.yaml
+    - .qoder\repowiki\knowledge\en\Portfolio Construction Engine\architecture_design.md
+    - .qoder\repowiki\knowledge\en\Portfolio Construction Engine\coding_conventions.md
+    - .qoder\repowiki\knowledge\en\Portfolio Construction Engine\overview.md
+    - .qoder\repowiki\knowledge\en\Portfolio Construction Engine\tech_stack.md
+    - .qoder\repowiki\knowledge\en\Portfolio Construction Engine\unique_setup_and_commands.md
+    - .qoder\repowiki\knowledge\en\_index.yaml
     - GiantsEye\.gitignore
     - GiantsEye\README.md
     - GiantsEye\app\docs\page.tsx
@@ -19,6 +119,10 @@ scope:
     - GiantsEye\components\portfolio\file-upload-panel.tsx
     - GiantsEye\components\portfolio\filter-multi-select.tsx
     - GiantsEye\components\portfolio\filter-panel.tsx
+    - GiantsEye\components\portfolio\filter-sections\README.md
+    - GiantsEye\components\portfolio\filter-sections\allow-block-filters.tsx
+    - GiantsEye\components\portfolio\filter-sections\filter-section-gate.tsx
+    - GiantsEye\components\portfolio\filter-sections\index.ts
     - GiantsEye\components\portfolio\results-panel.tsx
     - GiantsEye\components\theme-provider.tsx
     - GiantsEye\components\theme-toggle.tsx
