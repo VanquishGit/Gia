@@ -9,7 +9,9 @@ import type {
   BuildRequest,
   BuildResponse,
   ExportRequest,
+  FilterOptionsResponse,
   HealthResponse,
+  ParameterRangesResponse,
   ParseWorkbookResponse,
   PreviewRequest,
   PreviewResponse,
@@ -121,6 +123,33 @@ export async function exportPortfolio(req: ExportRequest): Promise<Blob> {
   }
 
   return res.blob();
+}
+
+// --- V2 Filter metadata ---
+
+export async function fetchParameterRanges(
+  workbookId: string
+): Promise<ParameterRangesResponse> {
+  const res = await fetch(
+    `${API_BASE}/workbooks/${encodeURIComponent(workbookId)}/parameter-ranges`
+  );
+  return handleResponse<ParameterRangesResponse>(res);
+}
+
+export async function fetchFilterOptions(
+  workbookId: string,
+  fieldId: string,
+  search?: string,
+  page?: number
+): Promise<FilterOptionsResponse> {
+  const params = new URLSearchParams();
+  if (search) params.set("search", search);
+  if (page !== undefined) params.set("page", String(page));
+  const qs = params.toString() ? `?${params}` : "";
+  const res = await fetch(
+    `${API_BASE}/workbooks/${encodeURIComponent(workbookId)}/filter-options/${encodeURIComponent(fieldId)}${qs}`
+  );
+  return handleResponse<FilterOptionsResponse>(res);
 }
 
 // --- Utility ---

@@ -36,6 +36,10 @@ def create_app() -> FastAPI:
 
     app.include_router(portfolios_router, prefix="/api/v1")
 
+    from .api.routes_filters import router as filters_router
+
+    app.include_router(filters_router, prefix="/api/v1")
+
     return app
 
 

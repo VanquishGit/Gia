@@ -1,7 +1,9 @@
+import { SCHEMA_VERSION } from "./types";
 import type {
   PortfolioFilterSet,
   PortfolioFilterState,
   PreviewRequest,
+  SerializedParameterFilter,
 } from "./types";
 
 /** Resolve include allowlist for API: null = no constraint (all allowed), [] = none allowed, array = subset. */
@@ -19,6 +21,26 @@ export function resolveIncludeList(
   return Array.from(allowed);
 }
 
+/**
+ * Check if a SerializedParameterFilter has any non-default constraint.
+ */
+function filterIsActive(f: SerializedParameterFilter): boolean {
+  if (f.min !== null || f.max !== null) return true;
+  if (f.allowed && f.allowed.length > 0) return true;
+  if (f.excluded && f.excluded.length > 0) return true;
+  if (f.value !== null) return true;
+  return false;
+}
+
+/**
+ * Extract only the active (non-default) filters from a tier.
+ */
+function activeFilters(
+  filters: SerializedParameterFilter[]
+): SerializedParameterFilter[] {
+  return filters.filter(filterIsActive);
+}
+
 export function buildFiltersFromState(
   state: PortfolioFilterState
 ): PortfolioFilterSet {
@@ -26,8 +48,31 @@ export function buildFiltersFromState(
   const allCategories = opts["category"] ?? [];
   const allBrands = opts["brand"] ?? [];
 
+  // V2 typed filter sets (only send active filters)
+  const asinFilters = activeFilters(state.asinFilters);
+  const brandFilters = activeFilters(state.brandFilters);
+  const categoryFilters = activeFilters(state.categoryFilters);
+
+  // V1 backward compat: convert asinFilters to parameter_ranges
+  const parameterRanges = asinFilters
+    .filter(
+      (f) =>
+        (f.type === "range_numeric" ||
+          f.type === "range_currency" ||
+          f.type === "range_percentage" ||
+          f.type === "range_score") &&
+        (f.min !== null || f.max !== null)
+    )
+    .map((f) => ({
+      field_id: f.field_id,
+      min: f.min,
+      max: f.max,
+      level: "asin" as const,
+      allow_missing: f.allow_missing,
+    }));
+
   return {
-    // Convert unified state to API format
+    // V1 list-based filters
     include_categories: resolveIncludeList(
       state.allowCategories,
       allCategories
@@ -38,15 +83,11 @@ export function buildFiltersFromState(
     exclude_asins: Array.from(state.excludeAsins),
     exclude_variation_families: Array.from(state.excludeVariationFamilies),
     exclude_approval_statuses: Array.from(state.excludeApprovalStatuses),
-    parameter_ranges: state.asinParameters
-      .filter((p) => p.min !== p.defaultMin || p.max !== p.defaultMax)
-      .map((p) => ({
-        field_id: p.key,
-        min: p.min,
-        max: p.max,
-        level: "asin" as const,
-        allow_missing: false,
-      })),
+    parameter_ranges: parameterRanges,
+    // V2 typed filter sets
+    asin_filters: asinFilters.length > 0 ? asinFilters : null,
+    brand_filters: brandFilters.length > 0 ? brandFilters : null,
+    category_filters: categoryFilters.length > 0 ? categoryFilters : null,
   };
 }
 
@@ -56,7 +97,7 @@ export function buildPreviewRequest(
   if (!state.workbookId) return null;
 
   return {
-    schema_version: "1.0",
+    schema_version: String(SCHEMA_VERSION),
     workbook_id: state.workbookId,
     filters: buildFiltersFromState(state),
     portfolio: {
@@ -74,4 +115,24 @@ export function buildPreviewRequest(
 
 export function defaultIncludeSet(items: string[]): Set<string> {
   return new Set(items);
+}
+
+/**
+ * Create an empty SerializedParameterFilter for a given field definition.
+ */
+export function createEmptyFilter(
+  fieldId: string,
+  type: SerializedParameterFilter["type"]
+): SerializedParameterFilter {
+  return {
+    field_id: fieldId,
+    type,
+    min: null,
+    max: null,
+    allowed: null,
+    excluded: null,
+    value: null,
+    match_mode: null,
+    allow_missing: false,
+  };
 }

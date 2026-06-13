@@ -10,15 +10,45 @@ import {
   type Dispatch,
   type ReactNode,
 } from "react";
-import { previewPortfolio } from "@/lib/api";
-import { buildPreviewRequest, defaultIncludeSet } from "@/lib/filter-request";
+import { previewPortfolio, fetchParameterRanges } from "@/lib/api";
+import { buildPreviewRequest, defaultIncludeSet, createEmptyFilter } from "@/lib/filter-request";
+import {
+  FILTER_METADATA,
+  getAsinFilterGroups,
+  getBrandFilterGroups,
+  getCategoryFilterGroups,
+} from "@/lib/filter-metadata";
 import type {
   ColumnMetadata,
   FilterPreset,
   ParameterFilter,
   ParseWorkbookResponse,
   PortfolioFilterState,
+  SerializedParameterFilter,
 } from "@/lib/types";
+import { SCHEMA_VERSION } from "@/lib/types";
+
+// ---------------------------------------------------------------------------
+// Helpers — V2 filter initialization
+// ---------------------------------------------------------------------------
+
+type FilterTier = "asin" | "brand" | "category";
+
+function initEmptyFilters(tier: FilterTier): SerializedParameterFilter[] {
+  const groups =
+    tier === "asin"
+      ? getAsinFilterGroups()
+      : tier === "brand"
+        ? getBrandFilterGroups()
+        : getCategoryFilterGroups();
+  const filters: SerializedParameterFilter[] = [];
+  for (const fields of Object.values(groups)) {
+    for (const f of fields) {
+      filters.push(createEmptyFilter(f.field_id, f.type));
+    }
+  }
+  return filters;
+}
 
 // ---------------------------------------------------------------------------
 // Initial state
@@ -46,6 +76,11 @@ const initialState: PortfolioFilterState = {
   excludeAsins: new Set(),
   excludeVariationFamilies: new Set(),
   excludeApprovalStatuses: new Set(),
+
+  // V2 typed filter sets (initialized from metadata registry)
+  asinFilters: initEmptyFilters("asin"),
+  brandFilters: initEmptyFilters("brand"),
+  categoryFilters: initEmptyFilters("category"),
 
   brandParameters: [],
   asinParameters: [],
@@ -91,7 +126,29 @@ type FilterAction =
   | { type: "LOAD_PRESET"; payload: FilterPreset }
   | { type: "DELETE_PRESET"; payload: string }
   | { type: "CLEAR_PRESET" }
-  | { type: "HYDRATE_PRESETS"; payload: FilterPreset[] };
+  | { type: "HYDRATE_PRESETS"; payload: FilterPreset[] }
+  // V2 actions
+  | {
+      type: "SET_V2_FILTER_VALUE";
+      payload: {
+        tier: FilterTier;
+        field_id: string;
+        updates: Partial<SerializedParameterFilter>;
+      };
+    }
+  | { type: "RESET_TIER"; payload: FilterTier }
+  | {
+      type: "INIT_FILTERS_FROM_RANGES";
+      payload: {
+        numericFields: Array<{
+          field_id: string;
+          min: number | null;
+          max: number | null;
+          p5: number | null;
+          p95: number | null;
+        }>;
+      };
+    };
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -111,6 +168,27 @@ function buildParameterFilters(columns: ColumnMetadata[]): ParameterFilter[] {
     }));
 }
 
+function getTierFilters(
+  state: PortfolioFilterState,
+  tier: FilterTier
+): SerializedParameterFilter[] {
+  return tier === "asin"
+    ? state.asinFilters
+    : tier === "brand"
+      ? state.brandFilters
+      : state.categoryFilters;
+}
+
+function setTierFilters(
+  state: PortfolioFilterState,
+  tier: FilterTier,
+  filters: SerializedParameterFilter[]
+): PortfolioFilterState {
+  const key =
+    tier === "asin" ? "asinFilters" : tier === "brand" ? "brandFilters" : "categoryFilters";
+  return { ...state, [key]: filters };
+}
+
 function stateToPreset(
   state: PortfolioFilterState,
   name: string,
@@ -122,6 +200,7 @@ function stateToPreset(
     name,
     createdAt: now,
     updatedAt: now,
+    schemaVersion: SCHEMA_VERSION,
     groupBy: state.groupBy,
     groupMode: state.groupMode,
     displayMode: state.displayMode,
@@ -136,6 +215,11 @@ function stateToPreset(
     excludeApprovalStatuses: Array.from(state.excludeApprovalStatuses),
     allowCategories: Array.from(state.allowCategories),
     allowBrands: Array.from(state.allowBrands),
+    // V2 typed filter sets
+    asinFilters: state.asinFilters.map((f) => ({ ...f })),
+    brandFilters: state.brandFilters.map((f) => ({ ...f })),
+    categoryFilters: state.categoryFilters.map((f) => ({ ...f })),
+    /** @deprecated */
     asinParameters: state.asinParameters.map((p) => ({ ...p })),
   };
 }
@@ -144,6 +228,10 @@ function applyPresetToState(
   state: PortfolioFilterState,
   preset: FilterPreset
 ): PortfolioFilterState {
+  // Discard presets with mismatched schema version
+  if (preset.schemaVersion !== undefined && preset.schemaVersion !== SCHEMA_VERSION) {
+    return state;
+  }
   return {
     ...state,
     groupBy: preset.groupBy,
@@ -160,7 +248,16 @@ function applyPresetToState(
     excludeApprovalStatuses: new Set(preset.excludeApprovalStatuses),
     allowCategories: new Set(preset.allowCategories),
     allowBrands: new Set(preset.allowBrands),
-    asinParameters: preset.asinParameters.map((p) => ({ ...p })),
+    // V2 typed filter sets (restore from preset, fallback to fresh init)
+    asinFilters:
+      preset.asinFilters?.length ? preset.asinFilters.map((f) => ({ ...f })) : initEmptyFilters("asin"),
+    brandFilters:
+      preset.brandFilters?.length ? preset.brandFilters.map((f) => ({ ...f })) : initEmptyFilters("brand"),
+    categoryFilters:
+      preset.categoryFilters?.length
+        ? preset.categoryFilters.map((f) => ({ ...f }))
+        : initEmptyFilters("category"),
+    asinParameters: preset.asinParameters?.map((p) => ({ ...p })) ?? state.asinParameters,
     activePreset: preset,
     lastUpdated: Date.now(),
   };
@@ -170,14 +267,19 @@ function applyPresetToState(
 // Persistence
 // ---------------------------------------------------------------------------
 
-const PRESETS_KEY = "giantseye_filter_presets";
+const PRESETS_KEY = "giantseye_filter_presets_v2";
 const SESSION_KEY = "giantseye_session_state";
 
 function loadPresetsFromStorage(): FilterPreset[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(PRESETS_KEY);
-    return raw ? JSON.parse(raw) : [];
+    if (!raw) return [];
+    const presets: FilterPreset[] = JSON.parse(raw);
+    // Discard presets with mismatched schema version
+    return presets.filter(
+      (p) => p.schemaVersion === undefined || p.schemaVersion === SCHEMA_VERSION
+    );
   } catch {
     return [];
   }
@@ -240,20 +342,21 @@ function filterReducer(
     case "SET_FILE": {
       const meta = action.payload.meta;
       const asinParams = buildParameterFilters(meta.numeric_columns);
-      const opts = meta.option_fields ?? {};
       const newState: PortfolioFilterState = {
         ...initialState,
         uploadedFile: action.payload.file,
         workbookId: meta.workbook_id,
         fileMetadata: meta,
         asinParameters: asinParams,
-        allowCategories: new Set<string>(),  // empty = all allowed
-        allowBrands: new Set<string>(),      // empty = all allowed
+        asinFilters: initEmptyFilters("asin"),
+        brandFilters: initEmptyFilters("brand"),
+        categoryFilters: initEmptyFilters("category"),
+        allowCategories: new Set<string>(),
+        allowBrands: new Set<string>(),
         displayMode: state.displayMode,
         savedPresets: state.savedPresets,
         lastUpdated: Date.now(),
       };
-      // Save to session storage
       saveSessionToStorage(newState);
       return newState;
     }
@@ -266,6 +369,9 @@ function filterReducer(
         workbookId: session.workbookId,
         fileMetadata: session.fileMetadata,
         asinParameters: asinParams,
+        asinFilters: initEmptyFilters("asin"),
+        brandFilters: initEmptyFilters("brand"),
+        categoryFilters: initEmptyFilters("category"),
         lastUpdated: Date.now(),
       };
     }
@@ -275,8 +381,10 @@ function filterReducer(
         ...initialState,
         displayMode: state.displayMode,
         savedPresets: state.savedPresets,
+        asinFilters: initEmptyFilters("asin"),
+        brandFilters: initEmptyFilters("brand"),
+        categoryFilters: initEmptyFilters("category"),
       };
-      // Clear session storage
       saveSessionToStorage(newState);
       return newState;
     }
@@ -328,14 +436,71 @@ function filterReducer(
       return { ...state, asinParameters: updated, lastUpdated: Date.now() };
     }
 
+    // -----------------------------------------------------------------------
+    // V2 filter actions
+    // -----------------------------------------------------------------------
+
+    case "SET_V2_FILTER_VALUE": {
+      const { tier, field_id, updates } = action.payload;
+      const filters = getTierFilters(state, tier);
+      const updated = filters.map((f) =>
+        f.field_id === field_id ? { ...f, ...updates } : f
+      );
+      return { ...setTierFilters(state, tier, updated), lastUpdated: Date.now() };
+    }
+
+    case "RESET_TIER": {
+      const tier = action.payload;
+      const fresh = initEmptyFilters(tier);
+      return { ...setTierFilters(state, tier, fresh), lastUpdated: Date.now() };
+    }
+
+    case "INIT_FILTERS_FROM_RANGES": {
+      const { numericFields } = action.payload;
+      // Build a lookup from field_id to stats
+      const statsMap = new Map(numericFields.map((s) => [s.field_id, s]));
+      // Update defaultMin/defaultMax on V2 filters from actual data ranges
+      function updateDefaults(
+        filters: SerializedParameterFilter[]
+      ): SerializedParameterFilter[] {
+        return filters.map((f) => {
+          const stats = statsMap.get(f.field_id);
+          if (!stats) return f;
+          const def = FILTER_METADATA[f.field_id];
+          if (!def) return f;
+          // Only set defaults for range-type filters where domain has null bounds
+          if (
+            f.type === "range_numeric" ||
+            f.type === "range_currency" ||
+            f.type === "range_percentage" ||
+            f.type === "range_score"
+          ) {
+            const domainMin = def.domain[0];
+            const domainMax = def.domain[1];
+            const newDefaultMin = domainMin !== null ? domainMin : (stats.p5 ?? stats.min);
+            const newDefaultMax = domainMax !== null ? domainMax : (stats.p95 ?? stats.max);
+            // Update definition in metadata registry (mutable singleton)
+            if (newDefaultMin !== null) def.defaultMin = newDefaultMin;
+            if (newDefaultMax !== null) def.defaultMax = newDefaultMax;
+          }
+          return f;
+        });
+      }
+      return {
+        ...state,
+        asinFilters: updateDefaults(state.asinFilters),
+        brandFilters: updateDefaults(state.brandFilters),
+        categoryFilters: updateDefaults(state.categoryFilters),
+      };
+    }
+
+    // -----------------------------------------------------------------------
+
     case "RESET_FILTERS": {
-      // If a preset is active, reset to preset values
       if (state.activePreset) {
         return applyPresetToState(state, state.activePreset);
       }
-      // Otherwise clear all
       if (!state.fileMetadata) return state;
-      const opts = state.fileMetadata.option_fields ?? {};
       return {
         ...state,
         groupBy: null,
@@ -352,6 +517,9 @@ function filterReducer(
         excludeVariationFamilies: new Set(),
         excludeApprovalStatuses: new Set(),
         asinParameters: buildParameterFilters(state.fileMetadata.numeric_columns),
+        asinFilters: initEmptyFilters("asin"),
+        brandFilters: initEmptyFilters("brand"),
+        categoryFilters: initEmptyFilters("category"),
         activePreset: null,
         lastUpdated: Date.now(),
       };
@@ -444,10 +612,24 @@ export function FilterProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Fetch parameter ranges after workbook is loaded to initialize filter defaults
+  useEffect(() => {
+    if (!state.workbookId) return;
+    fetchParameterRanges(state.workbookId)
+      .then((resp) => {
+        dispatch({
+          type: "INIT_FILTERS_FROM_RANGES",
+          payload: { numericFields: resp.numeric_fields },
+        });
+      })
+      .catch(() => {
+        // Non-critical: filters still work with static defaults
+      });
+  }, [state.workbookId]);
+
   // Live filter counts via pcmEngine preview API
   useEffect(() => {
     if (!state.workbookId || !state.fileMetadata) return;
-    // Don't call preview API until grouping is configured
     if (state.groupBy === null || state.groupMode === null) return;
 
     const requestId = ++previewRequestId.current;
@@ -502,4 +684,4 @@ export function useFilter() {
   return ctx;
 }
 
-export type { FilterAction, SetField };
+export type { FilterAction, SetField, FilterTier };

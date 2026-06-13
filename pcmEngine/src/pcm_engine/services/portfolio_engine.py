@@ -12,6 +12,7 @@ from ..core.filtering import (
     ParameterRange as CoreParameterRange,
     apply_hard_exclusions,
     apply_parameter_filters,
+    apply_v2_filters,
 )
 
 from ..schemas.enums import DiagnosticScope, DiagnosticSeverity
@@ -23,6 +24,7 @@ from ..core.grouping import (
 )
 from ..core.ranking import greedy_select, rank_brands
 from ..schemas.filters import PortfolioFilterSet
+from ..schemas.filters_v2 import SerializedParameterFilter
 from ..schemas.portfolio import (
     BuildResponse,
     ConstructionParameters,
@@ -66,17 +68,20 @@ def _translate_filters(
 ):
     """Translate the API filter payload into core filter structures.
 
-    Correctly separates include-lists (allowlists) from exclude-lists (blocklists).
+    Returns:
+        exclusions: ExclusionFilters (v1 hard inclusion/exclusion lists)
+        core_ranges: list[CoreParameterRange] (v1 numeric ranges)
+        category_v2_filters: list[SerializedParameterFilter] (v2 category tier)
+        brand_v2_filters: list[SerializedParameterFilter] (v2 brand tier)
+        asin_v2_filters: list[SerializedParameterFilter] (v2 asin tier)
     """
     if filters is None:
         filters = PortfolioFilterSet()
 
     exclusions = ExclusionFilters(
-        # Include lists (allowlists) — None means "allow all", [] means "allow none"
         include_categories=filters.include_categories,
         include_brands=filters.include_brands,
         include_asins=filters.include_asins,
-        # Exclude lists (blocklists)
         exclude_categories=filters.exclude_categories or [],
         exclude_brands=filters.exclude_brands or [],
         exclude_asins=filters.exclude_asins or [],
@@ -86,7 +91,7 @@ def _translate_filters(
         exclude_flags=[],
     )
 
-    # Parameter ranges
+    # V1 parameter ranges (backward compat)
     core_ranges: list[CoreParameterRange] = []
     for pr in filters.parameter_ranges or []:
         core_ranges.append(
@@ -97,7 +102,40 @@ def _translate_filters(
             )
         )
 
-    return exclusions, core_ranges
+    # V2 typed filter sets (3-tier cascade)
+    category_v2 = _translate_category_filters(filters)
+    brand_v2 = _translate_brand_filters(filters)
+    asin_v2 = _translate_asin_filters(filters)
+
+    return exclusions, core_ranges, category_v2, brand_v2, asin_v2
+
+
+def _translate_category_filters(
+    filters: PortfolioFilterSet,
+) -> list[SerializedParameterFilter]:
+    """Extract category-tier V2 filters from payload."""
+    return list(filters.category_filters or [])
+
+
+def _translate_brand_filters(
+    filters: PortfolioFilterSet,
+) -> list[SerializedParameterFilter]:
+    """Extract brand-tier V2 filters from payload."""
+    return list(filters.brand_filters or [])
+
+
+def _translate_asin_filters(
+    filters: PortfolioFilterSet,
+) -> list[SerializedParameterFilter]:
+    """Extract ASIN-tier V2 filters from payload.
+
+    Falls back to converting v1 parameter_ranges if v2 asin_filters is empty.
+    """
+    if filters.asin_filters:
+        return list(filters.asin_filters)
+    # Fallback: no v2 asin filters supplied — return empty (v1 ranges
+    # are still applied separately via core_ranges in _build_result_for_universe)
+    return []
 
 
 def _apply_force_includes(
@@ -204,15 +242,31 @@ def _build_result_for_universe(
     construction: ConstructionParameters,
     filter_param_ranges: list[CoreParameterRange],
     exclusions: ExclusionFilters,
+    category_v2_filters: list[SerializedParameterFilter],
+    brand_v2_filters: list[SerializedParameterFilter],
+    asin_v2_filters: list[SerializedParameterFilter],
     weights: dict[str, float],
     brand_analysis_lookup: dict[str, dict[str, Any]],
     trunc_rejected: bool,
 ) -> tuple[PortfolioResult, int, set[str]]:
     """Returns (PortfolioResult, eligible_product_count_after_filtering, eligible_brands_set_after_filtering)."""
-    # Apply hard exclusions
+    # V1: Apply hard exclusions
     eligible, rejected_entities = apply_hard_exclusions(products_universe, exclusions)
 
-    # Apply parameter filters
+    # V2: 3-tier cascade (category → brand → ASIN)
+    if category_v2_filters:
+        eligible, cat_rejected = apply_v2_filters(eligible, category_v2_filters)
+        rejected_entities.extend(cat_rejected)
+
+    if brand_v2_filters:
+        eligible, brand_rejected = apply_v2_filters(eligible, brand_v2_filters)
+        rejected_entities.extend(brand_rejected)
+
+    if asin_v2_filters:
+        eligible, asin_rejected = apply_v2_filters(eligible, asin_v2_filters)
+        rejected_entities.extend(asin_rejected)
+
+    # V1: Apply parameter ranges (backward compat)
     eligible_2, rejected_entities_2 = apply_parameter_filters(
         eligible, filter_param_ranges
     )
@@ -401,7 +455,9 @@ def build_portfolios(
     """
     # Translate filters
     filters = request.filters
-    exclusions, core_ranges = _translate_filters(filters, workbook_products)
+    exclusions, core_ranges, cat_v2, brand_v2, asin_v2 = _translate_filters(
+        filters, workbook_products
+    )
 
     # Build brand analysis lookup
     brand_analysis_lookup: dict[str, dict[str, Any]] = {}
@@ -458,6 +514,9 @@ def build_portfolios(
             construction=request.construction,
             filter_param_ranges=core_ranges,
             exclusions=exclusions,
+            category_v2_filters=cat_v2,
+            brand_v2_filters=brand_v2,
+            asin_v2_filters=asin_v2,
             weights=weights,
             brand_analysis_lookup=brand_analysis_lookup,
             trunc_rejected=preview,

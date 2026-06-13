@@ -2,8 +2,13 @@
 
 import { useState } from "react";
 import { useFilter } from "@/contexts/FilterContext";
-import { FilterMultiSelect } from "@/components/portfolio/filter-multi-select";
 import { AllowBlockFiltersSection } from "@/components/portfolio/filter-sections";
+import { TieredFilterSection } from "@/components/portfolio/filter-sections";
+import {
+  getAsinFilterGroups,
+  getBrandFilterGroups,
+  getCategoryFilterGroups,
+} from "@/lib/filter-metadata";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -42,10 +47,90 @@ import {
   Filter,
   Trash2,
   Lock,
+  Star,
+  TrendingUp,
+  Swords,
+  Banknote,
+  FileText,
+  ShieldAlert,
+  Fingerprint,
+  Wallet,
+  Globe,
+  Award,
+  PieChart,
+  Layers,
+  Target,
+  BarChart3,
+  Coins,
+  Truck,
+  Building2,
+  CheckSquare,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 // ---------------------------------------------------------------------------
-// Sub-components
+// Section group-to-icon mapping
+// ---------------------------------------------------------------------------
+
+const GROUP_ICONS: Record<string, LucideIcon> = {
+  // ASIN groups
+  scoring: Star,
+  demand: TrendingUp,
+  competition: Swords,
+  economics: Banknote,
+  listing: FileText,
+  risk: ShieldAlert,
+  identity: Fingerprint,
+  budget: Wallet,
+  context: Globe,
+  // Brand groups
+  brand_scoring: Award,
+  brand_economics: Coins,
+  brand_composition: PieChart,
+  // Category groups
+  cat_opportunity: Target,
+  cat_volume: BarChart3,
+  cat_economics: Coins,
+  cat_fulfillment: Truck,
+  cat_landscape: Building2,
+  cat_selection: CheckSquare,
+};
+
+// Section title mapping
+const GROUP_TITLES: Record<string, string> = {
+  scoring: "Scoring & Ranking",
+  demand: "Demand Metrics",
+  competition: "Competition",
+  economics: "Economics & Pricing",
+  listing: "Listing Quality",
+  risk: "Risk Flags",
+  identity: "Product Identity",
+  budget: "Budget & Unit Economics",
+  context: "Dataset Context",
+  brand_scoring: "Brand Scoring",
+  brand_economics: "Brand Economics",
+  brand_composition: "Brand Composition",
+  cat_opportunity: "Category Opportunity",
+  cat_volume: "Category Volume",
+  cat_economics: "Category Economics",
+  cat_fulfillment: "Category Fulfillment",
+  cat_landscape: "Brand Landscape",
+  cat_selection: "Category Selection",
+};
+
+// Group display order per tier
+const ASIN_GROUP_ORDER = [
+  "scoring", "demand", "competition", "economics", "listing",
+  "risk", "identity", "budget", "context",
+];
+const BRAND_GROUP_ORDER = ["brand_scoring", "brand_economics", "brand_composition"];
+const CATEGORY_GROUP_ORDER = [
+  "cat_opportunity", "cat_volume", "cat_economics",
+  "cat_fulfillment", "cat_landscape", "cat_selection",
+];
+
+// ---------------------------------------------------------------------------
+// Sub-components (unchanged from V1)
 // ---------------------------------------------------------------------------
 
 function CountIndicator() {
@@ -169,7 +254,7 @@ function PresetSelector() {
 }
 
 // ---------------------------------------------------------------------------
-// Collapsible Section wrapper
+// Collapsible Section (used for budget & grouping)
 // ---------------------------------------------------------------------------
 
 function FilterSection({
@@ -180,7 +265,7 @@ function FilterSection({
   children,
 }: {
   title: string;
-  icon: React.ElementType;
+  icon: LucideIcon;
   defaultOpen?: boolean;
   badge?: string | number;
   children: React.ReactNode;
@@ -207,103 +292,25 @@ function FilterSection({
 }
 
 // ---------------------------------------------------------------------------
-// Parameter range input
+// Tier tabs with active filter count
 // ---------------------------------------------------------------------------
 
-function ParameterRangeInput({
-  param,
-}: {
-  param: {
-    key: string;
-    label: string;
-    min: number;
-    max: number;
-    defaultMin: number;
-    defaultMax: number;
-  };
-}) {
-  const { dispatch } = useFilter();
-  const isModified = param.min !== param.defaultMin || param.max !== param.defaultMax;
-
-  return (
-    <div
-      className={`rounded-md border p-2 space-y-1 ${
-        isModified ? "border-primary/50 bg-primary/5" : "border-border"
-      }`}
-    >
-      <div className="flex items-center justify-between">
-        <FilterLabel filterKey={param.key} className="text-xs font-medium truncate max-w-[180px]" />
-        <span className="text-[10px] text-muted-foreground">
-          {param.defaultMin.toFixed(1)}–{param.defaultMax.toFixed(1)}
-        </span>
-      </div>
-      <div className="flex gap-1.5">
-        <Input
-          type="number"
-          value={param.min}
-          step="any"
-          className="h-6 text-xs px-1.5"
-          onChange={(e) =>
-            dispatch({
-              type: "SET_PARAM_RANGE",
-              payload: {
-                key: param.key,
-                min: parseFloat(e.target.value) || param.defaultMin,
-                max: param.max,
-              },
-            })
-          }
-        />
-        <span className="text-xs text-muted-foreground self-center">—</span>
-        <Input
-          type="number"
-          value={param.max}
-          step="any"
-          className="h-6 text-xs px-1.5"
-          onChange={(e) =>
-            dispatch({
-              type: "SET_PARAM_RANGE",
-              payload: {
-                key: param.key,
-                min: param.min,
-                max: parseFloat(e.target.value) || param.defaultMax,
-              },
-            })
-          }
-        />
-      </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Categorize parameters by source sheet (heuristic)
-// ---------------------------------------------------------------------------
-
-const BRAND_KEYWORDS = [
-  "brand_",
-  "brand ",
-  "brands",
-  "b_",
-  "portfolio_fit",
-  "consistency",
-  "breadth",
-  "accessibility",
-];
-
-const CATEGORY_KEYWORDS = [
-  "category_",
-  "cat_",
-  "market_",
-  "hhi",
-  "concentration",
-];
-
-function categorizeParam(key: string): "brand" | "category" | "product" {
-  const lower = key.toLowerCase();
-  if (BRAND_KEYWORDS.some((kw) => lower.includes(kw))) return "brand";
-  if (CATEGORY_KEYWORDS.some((kw) => lower.includes(kw))) return "category";
-  return "product";
+function countActiveFilters(
+  filters: Array<{
+    min: number | null;
+    max: number | null;
+    value: string | boolean | null;
+    allowed: string[] | null;
+    excluded: string[] | null;
+  }>
+): number {
+  return filters.filter((f) => {
+    if (f.min !== null || f.max !== null) return true;
+    if (f.value !== null) return true;
+    if (f.allowed && f.allowed.length > 0) return true;
+    if (f.excluded && f.excluded.length > 0) return true;
+    return false;
+  }).length;
 }
 
 // ---------------------------------------------------------------------------
@@ -313,15 +320,19 @@ function categorizeParam(key: string): "brand" | "category" | "product" {
 export function FilterPanel() {
   const { state, dispatch } = useFilter();
   const disabled = !state.fileMetadata;
-  const opts = state.fileMetadata?.option_fields ?? {};
+  const [activeTier, setActiveTier] = useState<"asin" | "brand" | "category">("asin");
 
-  // Check if grouping & presentation are configured
   const isGroupingConfigured = state.groupBy !== null && state.groupMode !== null;
 
-  // Categorize ASIN parameters
-  const productParams = state.asinParameters.filter((p) => categorizeParam(p.key) === "product");
-  const brandParams = state.asinParameters.filter((p) => categorizeParam(p.key) === "brand");
-  const categoryParams = state.asinParameters.filter((p) => categorizeParam(p.key) === "category");
+  // Get filter group definitions from metadata registry
+  const asinGroups = getAsinFilterGroups();
+  const brandGroups = getBrandFilterGroups();
+  const categoryGroups = getCategoryFilterGroups();
+
+  // Count active filters per tier for tab badges
+  const asinActive = countActiveFilters(state.asinFilters);
+  const brandActive = countActiveFilters(state.brandFilters);
+  const categoryActive = countActiveFilters(state.categoryFilters);
 
   return (
     <div className={`flex flex-col gap-1 ${disabled ? "opacity-40 pointer-events-none" : ""}`}>
@@ -380,231 +391,251 @@ export function FilterPanel() {
 
       <Separator />
 
-      {/* ============ BUDGET FILTERS ============ */}
-      <FilterSection title="Budget Filters" icon={DollarSign} defaultOpen={true}>
-        <div className="grid grid-cols-2 gap-2">
-          <div className="space-y-1">
-            <FilterLabel filterKey="budget" className="text-xs" />
-            <Input
-              type="number"
-              value={state.budget}
-              min={0}
-              step={100}
-              className="h-7 text-xs"
-              onChange={(e) =>
-                dispatch({ type: "SET_BUDGET", payload: parseFloat(e.target.value) || 0 })
-              }
-            />
-          </div>
-          <div className="space-y-1">
-            <FilterLabel filterKey="moq" className="text-xs" />
-            <Input
-              type="number"
-              value={state.moq}
-              min={1}
-              step={1}
-              className="h-7 text-xs"
-              onChange={(e) =>
-                dispatch({ type: "SET_MOQ", payload: parseInt(e.target.value) || 1 })
-              }
-            />
-          </div>
-          <div className="space-y-1">
-            <FilterLabel filterKey="purchaseDiscount" className="text-xs" />
-            <Input
-              type="number"
-              value={state.purchaseDiscount}
-              min={0}
-              max={1}
-              step={0.05}
-              className="h-7 text-xs"
-              onChange={(e) =>
-                dispatch({
-                  type: "SET_PURCHASE_DISCOUNT",
-                  payload: parseFloat(e.target.value) || 0,
-                })
-              }
-            />
-          </div>
-          <div className="space-y-1">
-            <FilterLabel filterKey="maxConcentrationPct" className="text-xs" />
-            <div className="relative">
-              <Input
-                type="number"
-                value={state.maxConcentrationPct}
-                min={0}
-                max={100}
-                step={5}
-                className={`h-7 text-xs transition-all ${
-                  state.groupMode === null ? 'blur-[1px] opacity-40 pointer-events-none' : ''
-                }`}
-                onChange={(e) =>
-                  dispatch({
-                    type: "SET_MAX_CONCENTRATION",
-                    payload: parseFloat(e.target.value) || 0,
-                  })
-                }
-              />
-              {state.groupMode === null && (
-                <div className="absolute top-1 right-1">
-                  <Lock className="h-3 w-3 text-muted-foreground" />
+      {/* ============ TIER TABS ============ */}
+      <div className="flex border-b mb-1">
+        {([
+          { key: "asin" as const, label: "ASIN Filters", count: asinActive },
+          { key: "brand" as const, label: "Brand Filters", count: brandActive },
+          { key: "category" as const, label: "Category Filters", count: categoryActive },
+        ]).map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            onClick={() => setActiveTier(tab.key)}
+            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border-b-2 transition-colors ${
+              activeTier === tab.key
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {tab.label}
+            {tab.count > 0 && (
+              <Badge variant="secondary" className="text-[10px] h-4 px-1.5">
+                {tab.count}
+              </Badge>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {/* ============ ASIN TIER ============ */}
+      {activeTier === "asin" && (
+        <div className="space-y-0">
+          {/* Budget Filters */}
+          <FilterSection title="Budget Filters" icon={DollarSign} defaultOpen={true}>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <FilterLabel filterKey="budget" className="text-xs" />
+                <Input
+                  type="number"
+                  value={state.budget}
+                  min={0}
+                  step={100}
+                  className="h-7 text-xs"
+                  onChange={(e) =>
+                    dispatch({ type: "SET_BUDGET", payload: parseFloat(e.target.value) || 0 })
+                  }
+                />
+              </div>
+              <div className="space-y-1">
+                <FilterLabel filterKey="moq" className="text-xs" />
+                <Input
+                  type="number"
+                  value={state.moq}
+                  min={1}
+                  step={1}
+                  className="h-7 text-xs"
+                  onChange={(e) =>
+                    dispatch({ type: "SET_MOQ", payload: parseInt(e.target.value) || 1 })
+                  }
+                />
+              </div>
+              <div className="space-y-1">
+                <FilterLabel filterKey="purchaseDiscount" className="text-xs" />
+                <Input
+                  type="number"
+                  value={state.purchaseDiscount}
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  className="h-7 text-xs"
+                  onChange={(e) =>
+                    dispatch({
+                      type: "SET_PURCHASE_DISCOUNT",
+                      payload: parseFloat(e.target.value) || 0,
+                    })
+                  }
+                />
+              </div>
+              <div className="space-y-1">
+                <FilterLabel filterKey="maxConcentrationPct" className="text-xs" />
+                <div className="relative">
+                  <Input
+                    type="number"
+                    value={state.maxConcentrationPct}
+                    min={0}
+                    max={100}
+                    step={5}
+                    className={`h-7 text-xs transition-all ${
+                      state.groupMode === null ? "blur-[1px] opacity-40 pointer-events-none" : ""
+                    }`}
+                    onChange={(e) =>
+                      dispatch({
+                        type: "SET_MAX_CONCENTRATION",
+                        payload: parseFloat(e.target.value) || 0,
+                      })
+                    }
+                  />
+                  {state.groupMode === null && (
+                    <div className="absolute top-1 right-1">
+                      <Lock className="h-3 w-3 text-muted-foreground" />
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </FilterSection>
-
-      <Separator />
-
-      {/* ============ GROUPING ============ */}
-      <FilterSection title="Grouping & Presentation" icon={SlidersHorizontal} defaultOpen={true}>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <FilterLabel filterKey="groupBy" className="text-xs" />
-            <div className="flex rounded-md border overflow-hidden">
-              {(["root", "sub"] as const).map((val) => (
-                <button
-                  key={val}
-                  onClick={() => dispatch({ type: "SET_GROUP_BY", payload: val })}
-                  className={`flex-1 px-2 py-1.5 text-xs font-medium transition-colors ${
-                    state.groupBy === val
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-background text-muted-foreground hover:bg-muted"
-                  }`}
-                >
-                  {val === "root" ? "Root" : "Sub"}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="space-y-1">
-            <FilterLabel filterKey="groupMode" className="text-xs" />
-            <div className="flex rounded-md border overflow-hidden">
-              {(["brand", "asin"] as const).map((val) => (
-                <button
-                  key={val}
-                  onClick={() => dispatch({ type: "SET_GROUP_MODE", payload: val })}
-                  className={`flex-1 px-2 py-1.5 text-xs font-medium transition-colors ${
-                    state.groupMode === val
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-background text-muted-foreground hover:bg-muted"
-                  }`}
-                >
-                  {val === "brand" ? "Brand" : "ASIN"}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      </FilterSection>
-
-      <Separator />
-
-      {/* ============ ALLOW/BLOCK FILTERS ============ */}
-      <AllowBlockFiltersSection
-        isConfigured={isGroupingConfigured}
-        FilterSection={FilterSection}
-      />
-
-      <Separator />
-
-      {/* ============ PRODUCT METRICS ============ */}
-      {productParams.length > 0 && (
-        <>
-          <FilterSection
-            title="Ranked Products Metrics"
-            icon={SlidersHorizontal}
-            badge={isGroupingConfigured ? productParams.length : undefined}
-          >
-            {!isGroupingConfigured ? (
-              <div className="flex items-center justify-center py-6 text-center">
-                <p className="text-xs text-muted-foreground">
-                  Set <strong>Grouping & Presentation</strong> to enable
-                </p>
               </div>
-            ) : (
-              <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-                {productParams.map((p) => (
-                  <ParameterRangeInput key={p.key} param={p} />
-                ))}
-              </div>
-            )}
+            </div>
           </FilterSection>
-          <Separator />
-        </>
-      )}
 
-      {/* ============ BRAND METRICS ============ */}
-      {brandParams.length > 0 && (
-        <>
-          <FilterSection
-            title="Brand Analysis Metrics"
-            icon={SlidersHorizontal}
-            badge={isGroupingConfigured ? brandParams.length : undefined}
-          >
-            {!isGroupingConfigured ? (
-              <div className="flex items-center justify-center py-6 text-center">
-                <p className="text-xs text-muted-foreground">
-                  Set <strong>Grouping & Presentation</strong> to enable
-                </p>
+          <Separator />
+
+          {/* Grouping & Presentation */}
+          <FilterSection title="Grouping & Presentation" icon={SlidersHorizontal} defaultOpen={true}>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <FilterLabel filterKey="groupBy" className="text-xs" />
+                <div className="flex rounded-md border overflow-hidden">
+                  {(["root", "sub"] as const).map((val) => (
+                    <button
+                      key={val}
+                      onClick={() => dispatch({ type: "SET_GROUP_BY", payload: val })}
+                      className={`flex-1 px-2 py-1.5 text-xs font-medium transition-colors ${
+                        state.groupBy === val
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-background text-muted-foreground hover:bg-muted"
+                      }`}
+                    >
+                      {val === "root" ? "Root" : "Sub"}
+                    </button>
+                  ))}
+                </div>
               </div>
-            ) : (
-              <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-                {brandParams.map((p) => (
-                  <ParameterRangeInput key={p.key} param={p} />
-                ))}
+              <div className="space-y-1">
+                <FilterLabel filterKey="groupMode" className="text-xs" />
+                <div className="flex rounded-md border overflow-hidden">
+                  {(["brand", "asin"] as const).map((val) => (
+                    <button
+                      key={val}
+                      onClick={() => dispatch({ type: "SET_GROUP_MODE", payload: val })}
+                      className={`flex-1 px-2 py-1.5 text-xs font-medium transition-colors ${
+                        state.groupMode === val
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-background text-muted-foreground hover:bg-muted"
+                      }`}
+                    >
+                      {val === "brand" ? "Brand" : "ASIN"}
+                    </button>
+                  ))}
+                </div>
               </div>
-            )}
+            </div>
           </FilterSection>
-          <Separator />
-        </>
-      )}
 
-      {/* ============ CATEGORY METRICS ============ */}
-      {categoryParams.length > 0 && (
-        <FilterSection
-          title="Category Metrics"
-          icon={SlidersHorizontal}
-          badge={isGroupingConfigured ? categoryParams.length : undefined}
-        >
+          <Separator />
+
+          {/* Allow/Block Filters */}
+          <AllowBlockFiltersSection
+            isConfigured={isGroupingConfigured}
+            FilterSection={FilterSection}
+          />
+
+          <Separator />
+
+          {/* ASIN filter sections (9 groups) */}
           {!isGroupingConfigured ? (
-            <div className="flex items-center justify-center py-6 text-center">
+            <div className="flex items-center justify-center py-8 text-center">
               <p className="text-xs text-muted-foreground">
-                Set <strong>Grouping & Presentation</strong> to enable
+                Set <strong>Grouping & Presentation</strong> to enable metric filters
               </p>
             </div>
           ) : (
-            <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-              {categoryParams.map((p) => (
-                <ParameterRangeInput key={p.key} param={p} />
-              ))}
-            </div>
+            ASIN_GROUP_ORDER.map((groupKey) => {
+              const fields = asinGroups[groupKey];
+              if (!fields || fields.length === 0) return null;
+              return (
+                <div key={groupKey}>
+                  <TieredFilterSection
+                    tier="asin"
+                    groupKey={groupKey}
+                    fields={fields}
+                    title={GROUP_TITLES[groupKey] || groupKey}
+                    icon={GROUP_ICONS[groupKey] || SlidersHorizontal}
+                  />
+                  <Separator />
+                </div>
+              );
+            })
           )}
-        </FilterSection>
+        </div>
       )}
 
-      {/* Fallback for all params when categorization yields only product */}
-      {brandParams.length === 0 && categoryParams.length === 0 && productParams.length === 0 && state.asinParameters.length > 0 && (
-        <FilterSection
-          title="All Parameters"
-          icon={SlidersHorizontal}
-          badge={isGroupingConfigured ? state.asinParameters.length : undefined}
-        >
+      {/* ============ BRAND TIER ============ */}
+      {activeTier === "brand" && (
+        <div className="space-y-0">
           {!isGroupingConfigured ? (
-            <div className="flex items-center justify-center py-6 text-center">
+            <div className="flex items-center justify-center py-8 text-center">
               <p className="text-xs text-muted-foreground">
-                Set <strong>Grouping & Presentation</strong> to enable
+                Set <strong>Grouping & Presentation</strong> to enable brand filters
               </p>
             </div>
           ) : (
-            <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
-              {state.asinParameters.map((p) => (
-                <ParameterRangeInput key={p.key} param={p} />
-              ))}
-            </div>
+            BRAND_GROUP_ORDER.map((groupKey) => {
+              const fields = brandGroups[groupKey];
+              if (!fields || fields.length === 0) return null;
+              return (
+                <div key={groupKey}>
+                  <TieredFilterSection
+                    tier="brand"
+                    groupKey={groupKey}
+                    fields={fields}
+                    title={GROUP_TITLES[groupKey] || groupKey}
+                    icon={GROUP_ICONS[groupKey] || SlidersHorizontal}
+                  />
+                  <Separator />
+                </div>
+              );
+            })
           )}
-        </FilterSection>
+        </div>
+      )}
+
+      {/* ============ CATEGORY TIER ============ */}
+      {activeTier === "category" && (
+        <div className="space-y-0">
+          {!isGroupingConfigured ? (
+            <div className="flex items-center justify-center py-8 text-center">
+              <p className="text-xs text-muted-foreground">
+                Set <strong>Grouping & Presentation</strong> to enable category filters
+              </p>
+            </div>
+          ) : (
+            CATEGORY_GROUP_ORDER.map((groupKey) => {
+              const fields = categoryGroups[groupKey];
+              if (!fields || fields.length === 0) return null;
+              return (
+                <div key={groupKey}>
+                  <TieredFilterSection
+                    tier="category"
+                    groupKey={groupKey}
+                    fields={fields}
+                    title={GROUP_TITLES[groupKey] || groupKey}
+                    icon={GROUP_ICONS[groupKey] || SlidersHorizontal}
+                  />
+                  <Separator />
+                </div>
+              );
+            })
+          )}
+        </div>
       )}
     </div>
   );

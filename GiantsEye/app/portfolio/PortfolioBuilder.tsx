@@ -3,6 +3,7 @@
 import { useState, useCallback } from "react";
 import { useFilter } from "@/contexts/FilterContext";
 import { buildPortfolio, exportPortfolio, downloadBlob } from "@/lib/api";
+import { SCHEMA_VERSION } from "@/lib/types";
 import { buildFiltersFromState } from "@/lib/filter-request";
 import type { BuildResponse, BuildRequest } from "@/lib/types";
 
@@ -28,7 +29,7 @@ export function PortfolioBuilder() {
 
     try {
       const req: BuildRequest = {
-        schema_version: "1.0",
+        schema_version: String(SCHEMA_VERSION),
         workbook_id: state.workbookId,
         filters: buildFiltersFromState(state),
         portfolio: {
@@ -58,7 +59,7 @@ export function PortfolioBuilder() {
 
     try {
       const blob = await exportPortfolio({
-        schema_version: "1.0",
+        schema_version: String(SCHEMA_VERSION),
         workbook_id: state.workbookId,
         filters: results.request.filters || undefined,
         portfolio: results.request.portfolio,

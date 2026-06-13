@@ -4,6 +4,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+from .filters_v2 import SerializedParameterFilter
+
 
 class RangeFilter(BaseModel):
     min: float | None = None
@@ -39,8 +41,10 @@ class PortfolioFilterSet(BaseModel):
     """Canonical filter payload consumed by pcmEngine.
 
     The explicit lists cover the common GiantsEye controls. The three
-    structured filter dictionaries are reserved for the full v2 UI schema and
-    can be translated into parameter_ranges as the frontend matures.
+    structured filter dictionaries are the V2 typed filter sets for the
+    3-tier cascade (category → brand → ASIN).
+
+    V1 ``parameter_ranges`` is retained for backward compatibility.
     """
 
     include_categories: list[str] | None = None
@@ -53,6 +57,7 @@ class PortfolioFilterSet(BaseModel):
     exclude_approval_statuses: list[str] | None = None
     parameter_ranges: list[ParameterRange] = Field(default_factory=list)
 
-    asin_filters: dict[str, Any] | None = None
-    brand_filters: dict[str, Any] | None = None
-    category_filters: dict[str, Any] | None = None
+    # V2 typed filter sets (3-tier cascade)
+    asin_filters: list[SerializedParameterFilter] | None = None
+    brand_filters: list[SerializedParameterFilter] | None = None
+    category_filters: list[SerializedParameterFilter] | None = None

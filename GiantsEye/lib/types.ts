@@ -2,12 +2,90 @@
 // TypeScript types mirroring pcmEngine Pydantic schemas
 // =============================================================================
 
+// --- Schema version ---
+
+export const SCHEMA_VERSION = 2;
+
 // --- Enums ---
 
 export type PortfolioLevel = "category" | "subcategory";
 export type PresentationMode = "brand" | "asin";
 export type DiagnosticSeverity = "info" | "warning" | "error";
 export type DiagnosticScope = "product" | "brand" | "portfolio" | "workbook";
+
+// --- V2 Filter types (8 UI types → 5 backend predicate models) ---
+
+export type FilterType =
+  | "range_numeric"
+  | "range_currency"
+  | "range_percentage"
+  | "range_score"
+  | "boolean_tristate"
+  | "multiselect"
+  | "enum_select"
+  | "text_search";
+
+export interface FilterFieldDefinition {
+  field_id: string;
+  label: string;
+  type: FilterType;
+  domain: [number | null, number | null];
+  defaultMin: number | null;
+  defaultMax: number | null;
+  group: string;
+  tooltip?: string;
+  uiControl: string;
+  enumValues?: string[];
+}
+
+/** Wire format matching backend SerializedParameterFilter */
+export interface SerializedParameterFilter {
+  field_id: string;
+  type: FilterType;
+  min: number | null;
+  max: number | null;
+  allowed: string[] | null;
+  excluded: string[] | null;
+  value: string | boolean | null;
+  match_mode: string | null;
+  allow_missing: boolean;
+}
+
+/** Parameter ranges response from backend */
+export interface NumericFieldStats {
+  field_id: string;
+  min: number | null;
+  max: number | null;
+  mean: number | null;
+  p5: number | null;
+  p25: number | null;
+  p50: number | null;
+  p75: number | null;
+  p95: number | null;
+  std_dev: number | null;
+  count: number;
+  missing_count: number;
+}
+
+export interface EnumFieldOptions {
+  field_id: string;
+  options: string[];
+  total: number;
+}
+
+export interface ParameterRangesResponse {
+  workbook_id: string;
+  numeric_fields: NumericFieldStats[];
+  enum_fields: EnumFieldOptions[];
+}
+
+export interface FilterOptionsResponse {
+  field_id: string;
+  options: string[];
+  total: number;
+  page: number;
+  page_size: number;
+}
 
 // --- Workbook schemas ---
 
@@ -38,7 +116,9 @@ export interface ColumnMetadata {
   max: number | null;
   mean: number | null;
   p5: number | null;
+  p25: number | null;
   p50: number | null;
+  p75: number | null;
   p95: number | null;
   cardinality: number | null;
 }
@@ -95,6 +175,10 @@ export interface PortfolioFilterSet {
   exclude_variation_families?: string[] | null;
   exclude_approval_statuses?: string[] | null;
   parameter_ranges?: ParameterRange[];
+  // V2 typed filter sets (3-tier cascade)
+  asin_filters?: SerializedParameterFilter[] | null;
+  brand_filters?: SerializedParameterFilter[] | null;
+  category_filters?: SerializedParameterFilter[] | null;
 }
 
 // --- Portfolio schemas ---
@@ -234,6 +318,7 @@ export interface FilterPreset {
   name: string;
   createdAt: number;
   updatedAt: number;
+  schemaVersion: number;
 
   groupBy: "root" | "sub" | null;
   groupMode: "brand" | "asin" | null;
@@ -245,7 +330,7 @@ export interface FilterPreset {
   purchaseDiscount: number;
   maxConcentrationPct: number;
 
-  // Unified allow/exclude filters
+  // Unified allow/exclude filters (v1 backward compat)
   allowCategories: string[];
   excludeCategories: string[];
   allowBrands: string[];
@@ -254,7 +339,13 @@ export interface FilterPreset {
   excludeVariationFamilies: string[];
   excludeApprovalStatuses: string[];
 
-  asinParameters: ParameterFilter[];
+  // V2 typed filter sets (3-tier, uniform element type)
+  asinFilters: SerializedParameterFilter[];
+  brandFilters: SerializedParameterFilter[];
+  categoryFilters: SerializedParameterFilter[];
+
+  /** @deprecated Use asinFilters instead */
+  asinParameters?: ParameterFilter[];
 }
 
 export interface PortfolioFilterState {
@@ -273,7 +364,7 @@ export interface PortfolioFilterState {
   purchaseDiscount: number;
   maxConcentrationPct: number;
 
-  // Unified allow/exclude filters
+  // Unified allow/exclude filters (v1 backward compat)
   allowCategories: Set<string>;
   excludeCategories: Set<string>;
   allowBrands: Set<string>;
@@ -282,7 +373,14 @@ export interface PortfolioFilterState {
   excludeVariationFamilies: Set<string>;
   excludeApprovalStatuses: Set<string>;
 
+  // V2 typed filter sets (3-tier cascade, uniform element type)
+  asinFilters: SerializedParameterFilter[];
+  brandFilters: SerializedParameterFilter[];
+  categoryFilters: SerializedParameterFilter[];
+
+  /** @deprecated Use asinFilters instead */
   brandParameters: ParameterFilter[];
+  /** @deprecated Use asinFilters instead */
   asinParameters: ParameterFilter[];
 
   // Preset management

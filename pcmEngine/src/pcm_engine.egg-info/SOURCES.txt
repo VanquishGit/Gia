@@ -10,6 +10,7 @@ src/pcm_engine.egg-info/entry_points.txt
 src/pcm_engine.egg-info/requires.txt
 src/pcm_engine.egg-info/top_level.txt
 src/pcm_engine/api/__init__.py
+src/pcm_engine/api/routes_filters.py
 src/pcm_engine/api/routes_health.py
 src/pcm_engine/api/routes_portfolios.py
 src/pcm_engine/api/routes_workbooks.py
@@ -23,6 +24,7 @@ src/pcm_engine/core/type_coercion.py
 src/pcm_engine/schemas/__init__.py
 src/pcm_engine/schemas/enums.py
 src/pcm_engine/schemas/filters.py
+src/pcm_engine/schemas/filters_v2.py
 src/pcm_engine/schemas/portfolio.py
 src/pcm_engine/schemas/requests.py
 src/pcm_engine/schemas/workbook.py
@@ -40,6 +42,7 @@ tests/test_phase2_column_mapping.py
 tests/test_phase2_type_coercion.py
 tests/test_phase3_workbook_parser_smoke.py
 tests/test_phase4_filtering.py
+tests/test_phase4_v2_filters.py
 tests/test_phase5_brand_scoring.py
 tests/test_phase5_grouping.py
 tests/test_phase5_ranking.py

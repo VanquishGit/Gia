@@ -6,7 +6,7 @@ from .enums import DiagnosticScope, DiagnosticSeverity, PortfolioLevel, Presenta
 from .filters import PortfolioFilterSet
 from .workbook import RankedProduct
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "2"
 
 
 class PortfolioConfig(BaseModel):
