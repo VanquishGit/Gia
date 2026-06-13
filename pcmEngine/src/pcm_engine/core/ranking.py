@@ -40,6 +40,7 @@ def greedy_select(
     max_brands: int,
     max_brand_concentration: float,
     max_products_per_brand: int | None = None,
+    presentation_mode: str = "brand",
 ) -> tuple[list[BrandGroup], list[tuple[BrandGroup, str]]]:
     """Blueprint greedy selection over ranked brands.
 
@@ -48,6 +49,11 @@ def greedy_select(
     Constraint math:
       remaining_budget starts at: budget_per_portfolio * (1 - budget_reserve_pct)
       estimated_cost = Σ(bb_price × discount × moq) for each eligible product
+      
+    Selection logic by presentation mode:
+      - "brand": Select best products from each brand that fit budget/concentration.
+                 Only reject brand if NO products fit.
+      - "asin": Each ASIN is evaluated individually (no aggregation).
     """
 
     remaining_budget = budget_per_portfolio * (1.0 - budget_reserve_pct)
@@ -60,40 +66,87 @@ def greedy_select(
             rejected.append((bg, "MAX_BRANDS_REACHED"))
             continue
 
-        # possibly truncate products per brand by their final_score
+        # Sort products by final_score (best first)
         products = bg.products
         if max_products_per_brand is not None:
             products = sorted(
                 products, key=lambda p: float(p.get("final_score") or 0.0), reverse=True
             )[:max_products_per_brand]
-
-        est_cost = 0.0
-        for p in products:
-            bb_price = p.get("bb_price")
-            bb_price_f = (
-                float(bb_price) if bb_price is not None and str(bb_price) != "" else 0.0
+        else:
+            products = sorted(
+                products, key=lambda p: float(p.get("final_score") or 0.0), reverse=True
             )
-            est_cost += bb_price_f * purchase_discount * float(moq)
 
-        # Concentration is relative to budget_per_portfolio
-        # remaining budget feasibility uses remaining_budget.
-        if est_cost > remaining_budget + 1e-9:
-            rejected.append((bg, "BUDGET_EXHAUSTED"))
-            continue
+        if presentation_mode == "asin":
+            # ASIN mode: treat entire brand as one unit (shouldn't happen in practice)
+            # Check concentration for entire brand
+            est_cost = 0.0
+            for p in products:
+                bb_price = p.get("bb_price")
+                bb_price_f = (
+                    float(bb_price) if bb_price is not None and str(bb_price) != "" else 0.0
+                )
+                est_cost += bb_price_f * purchase_discount * float(moq)
 
-        if est_cost <= 0:
-            # treat as too cheap? blueprint doesn't say; accept if under constraints
-            pass
+            # Concentration check for entire brand
+            concentration = (
+                est_cost / budget_per_portfolio if budget_per_portfolio > 0 else 0.0
+            )
+            if concentration > max_brand_concentration + 1e-12:
+                rejected.append((bg, "CONCENTRATION_LIMIT"))
+                continue
 
-        concentration = (
-            est_cost / budget_per_portfolio if budget_per_portfolio > 0 else 0.0
-        )
-        if concentration > max_brand_concentration + 1e-12:
-            rejected.append((bg, "CONCENTRATION_LIMIT"))
-            continue
+            # Budget check
+            if est_cost > remaining_budget + 1e-9:
+                rejected.append((bg, "BUDGET_EXHAUSTED"))
+                continue
 
-        # Select
-        selected.append(bg)
-        remaining_budget -= est_cost
+            # Select entire brand
+            selected.append(bg)
+            remaining_budget -= est_cost
+
+        else:
+            # BRAND mode: Select best products that fit within constraints
+            # Try to fit products one by one (best first)
+            selected_products = []
+            brand_concentration_used = 0.0
+            
+            for p in products:
+                bb_price = p.get("bb_price")
+                bb_price_f = (
+                    float(bb_price) if bb_price is not None and str(bb_price) != "" else 0.0
+                )
+                product_cost = bb_price_f * purchase_discount * float(moq)
+                
+                # Skip products with no cost
+                if product_cost <= 0:
+                    continue
+                
+                # Check individual product concentration
+                product_concentration = (
+                    product_cost / budget_per_portfolio if budget_per_portfolio > 0 else 0.0
+                )
+                if product_concentration > max_brand_concentration + 1e-12:
+                    # This product exceeds concentration limit, skip it
+                    continue
+                
+                # Check if adding this product exceeds remaining budget
+                if product_cost > remaining_budget + 1e-9:
+                    # Can't afford this product, skip it
+                    continue
+                
+                # Product fits! Add it
+                selected_products.append(p)
+                remaining_budget -= product_cost
+                brand_concentration_used += product_concentration
+            
+            # Only reject brand if NO products fit
+            if len(selected_products) == 0:
+                rejected.append((bg, "NO_PRODUCTS_FIT"))
+                continue
+            
+            # Create a new BrandGroup with only selected products
+            selected_bg = replace(bg, products=selected_products)
+            selected.append(selected_bg)
 
     return selected, rejected

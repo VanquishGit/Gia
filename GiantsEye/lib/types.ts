@@ -156,6 +156,7 @@ export interface SelectedItem {
   estimated_cost: number;
   estimated_revenue: number;
   products: RankedProduct[];
+  non_selected_products: RankedProduct[];
   status: string;
   explanation: string;
 }

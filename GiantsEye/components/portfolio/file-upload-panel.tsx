@@ -95,7 +95,7 @@ export function FileUploadPanel() {
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <p className="text-sm font-medium truncate max-w-[200px]">
-                {state.uploadedFile?.name}
+                {state.uploadedFile?.name || "Previously loaded workbook"}
               </p>
               <Button
                 variant="ghost"
@@ -106,6 +106,11 @@ export function FileUploadPanel() {
                 <X className="h-3.5 w-3.5" />
               </Button>
             </div>
+            {!state.uploadedFile && (
+              <p className="text-[10px] text-muted-foreground italic">
+                Workbook loaded from previous session
+              </p>
+            )}
             <div className="grid grid-cols-3 gap-2 text-xs">
               <div className="bg-muted rounded p-2">
                 <p className="text-muted-foreground">Products</p>

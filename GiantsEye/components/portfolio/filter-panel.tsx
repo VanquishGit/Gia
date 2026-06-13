@@ -7,6 +7,7 @@ import { AllowBlockFiltersSection } from "@/components/portfolio/filter-sections
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FilterLabel } from "@/components/ui/filter-label";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -40,6 +41,7 @@ import {
   SlidersHorizontal,
   Filter,
   Trash2,
+  Lock,
 } from "lucide-react";
 
 // ---------------------------------------------------------------------------
@@ -230,7 +232,7 @@ function ParameterRangeInput({
       }`}
     >
       <div className="flex items-center justify-between">
-        <span className="text-xs font-medium truncate max-w-[180px]">{param.label}</span>
+        <FilterLabel filterKey={param.key} className="text-xs font-medium truncate max-w-[180px]" />
         <span className="text-[10px] text-muted-foreground">
           {param.defaultMin.toFixed(1)}–{param.defaultMax.toFixed(1)}
         </span>
@@ -358,7 +360,7 @@ export function FilterPanel() {
 
       {/* Display mode */}
       <div className="flex items-center gap-2 mb-1">
-        <Label className="text-xs text-muted-foreground">Display</Label>
+        <FilterLabel filterKey="displayMode" className="text-xs text-muted-foreground" />
         <div className="flex rounded-md border overflow-hidden">
           {(["raw", "percentage"] as const).map((val) => (
             <button
@@ -382,7 +384,7 @@ export function FilterPanel() {
       <FilterSection title="Budget Filters" icon={DollarSign} defaultOpen={true}>
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1">
-            <Label className="text-xs">Budget (£)</Label>
+            <FilterLabel filterKey="budget" className="text-xs" />
             <Input
               type="number"
               value={state.budget}
@@ -395,7 +397,7 @@ export function FilterPanel() {
             />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">MOQ</Label>
+            <FilterLabel filterKey="moq" className="text-xs" />
             <Input
               type="number"
               value={state.moq}
@@ -408,7 +410,7 @@ export function FilterPanel() {
             />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Discount Rate</Label>
+            <FilterLabel filterKey="purchaseDiscount" className="text-xs" />
             <Input
               type="number"
               value={state.purchaseDiscount}
@@ -425,21 +427,30 @@ export function FilterPanel() {
             />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Max Concentration %</Label>
-            <Input
-              type="number"
-              value={state.maxConcentrationPct}
-              min={0}
-              max={100}
-              step={5}
-              className="h-7 text-xs"
-              onChange={(e) =>
-                dispatch({
-                  type: "SET_MAX_CONCENTRATION",
-                  payload: parseFloat(e.target.value) || 0,
-                })
-              }
-            />
+            <FilterLabel filterKey="maxConcentrationPct" className="text-xs" />
+            <div className="relative">
+              <Input
+                type="number"
+                value={state.maxConcentrationPct}
+                min={0}
+                max={100}
+                step={5}
+                className={`h-7 text-xs transition-all ${
+                  state.groupMode === null ? 'blur-[1px] opacity-40 pointer-events-none' : ''
+                }`}
+                onChange={(e) =>
+                  dispatch({
+                    type: "SET_MAX_CONCENTRATION",
+                    payload: parseFloat(e.target.value) || 0,
+                  })
+                }
+              />
+              {state.groupMode === null && (
+                <div className="absolute top-1 right-1">
+                  <Lock className="h-3 w-3 text-muted-foreground" />
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </FilterSection>
@@ -450,7 +461,7 @@ export function FilterPanel() {
       <FilterSection title="Grouping & Presentation" icon={SlidersHorizontal} defaultOpen={true}>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
-            <Label className="text-xs">Portfolio Level</Label>
+            <FilterLabel filterKey="groupBy" className="text-xs" />
             <div className="flex rounded-md border overflow-hidden">
               {(["root", "sub"] as const).map((val) => (
                 <button
@@ -468,7 +479,7 @@ export function FilterPanel() {
             </div>
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Presentation</Label>
+            <FilterLabel filterKey="groupMode" className="text-xs" />
             <div className="flex rounded-md border overflow-hidden">
               {(["brand", "asin"] as const).map((val) => (
                 <button

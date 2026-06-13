@@ -48,6 +48,13 @@ def _extract_unique_brands(products: list[dict[str, Any]]) -> set[str]:
     return brands
 
 
+def _get_brand_products(
+    products: list[dict[str, Any]], brand_name: str
+) -> list[dict[str, Any]]:
+    """Get all products for a specific brand from the eligible product list."""
+    return [p for p in products if str(p.get("brand") or "").strip() == brand_name]
+
+
 @dataclass(frozen=True)
 class _ForceIncludeViolation:
     reason: str
@@ -254,6 +261,7 @@ def _build_result_for_universe(
         max_brands=10,
         max_brand_concentration=construction.max_concentration_pct / 100.0,
         max_products_per_brand=construction.max_asins_per_brand,
+        presentation_mode=config.presentation_mode.value,
     )
 
     selected_items: list[SelectedItem] = []
@@ -267,10 +275,10 @@ def _build_result_for_universe(
                 price = 0.0
             bg_cost += price * construction.purchase_discount * float(construction.moq)
 
-        # Build product list from the brand's eligible products
-        brand_products = []
+        # Build product list from the brand's SELECTED products
+        selected_products = []
         for p in bg.products:
-            brand_products.append(
+            selected_products.append(
                 RankedProduct(
                     asin=str(p.get("asin") or ""),
                     title=str(p.get("title") or ""),
@@ -289,6 +297,37 @@ def _build_result_for_universe(
                 )
             )
 
+        # Get all eligible products for this brand (before greedy selection)
+        # to identify which products were NOT selected
+        all_eligible_products = _get_brand_products(eligible_2, bg.brand_name)
+        selected_asins = {p.asin for p in selected_products}
+        
+        non_selected_products = []
+        for p in all_eligible_products:
+            asin = str(p.get("asin") or "")
+            if asin not in selected_asins:
+                non_selected_products.append(
+                    RankedProduct(
+                        asin=asin,
+                        title=str(p.get("title") or ""),
+                        brand=str(p.get("brand") or ""),
+                        category=str(p.get("category") or ""),
+                        subcategory=str(p.get("subcategory") or ""),
+                        product_family=str(p.get("product_family") or ""),
+                        variation_family=str(p.get("variation_family") or ""),
+                        approval_status=str(p.get("approval_status") or ""),
+                        final_score=float(p.get("final_score") or 0.0),
+                        monthly_sales=float(p.get("monthly_sales") or 0.0),
+                        est_revenue=float(p.get("est_revenue") or 0.0),
+                        bb_price=float(p.get("bb_price")) if p.get("bb_price") is not None else None,
+                        metrics=p.get("metrics") or {},
+                        row_number=int(p.get("row_number") or 0),
+                    )
+                )
+
+        # Sort non-selected products by final_score (best first)
+        non_selected_products.sort(key=lambda p: p.final_score, reverse=True)
+
         selected_items.append(
             SelectedItem(
                 rank=i,
@@ -298,7 +337,8 @@ def _build_result_for_universe(
                 score=bg.portfolio_fit_score,
                 estimated_cost=bg_cost,
                 estimated_revenue=bg.total_revenue,
-                products=brand_products,
+                products=selected_products,
+                non_selected_products=non_selected_products,
                 status="SELECTED",
                 explanation="",
             )

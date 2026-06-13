@@ -3,7 +3,7 @@
 import { ReactNode } from "react";
 import { useFilter } from "@/contexts/FilterContext";
 import { FilterMultiSelect } from "@/components/portfolio/filter-multi-select";
-import { Label } from "@/components/ui/label";
+import { FilterLabel } from "@/components/ui/filter-label";
 import { Filter, LucideIcon } from "lucide-react";
 import { FilterSectionGate } from "./filter-section-gate";
 
@@ -52,7 +52,7 @@ export function AllowBlockFiltersSection({
       <FilterSectionGate isConfigured={isConfigured}>
         <div className="space-y-3">
           <div>
-            <Label className="text-xs font-medium mb-1 block">Categories</Label>
+            <FilterLabel filterKey="allowCategories" className="text-xs font-medium mb-1 block" />
             <FilterMultiSelect
               items={opts["category"] || []}
               allowed={state.allowCategories}
@@ -63,7 +63,7 @@ export function AllowBlockFiltersSection({
             />
           </div>
           <div>
-            <Label className="text-xs font-medium mb-1 block">Brands</Label>
+            <FilterLabel filterKey="allowBrands" className="text-xs font-medium mb-1 block" />
             <FilterMultiSelect
               items={opts["brand"] || []}
               allowed={state.allowBrands}
@@ -74,7 +74,7 @@ export function AllowBlockFiltersSection({
             />
           </div>
           <div>
-            <Label className="text-xs font-medium mb-1 block">ASINs</Label>
+            <FilterLabel filterKey="excludeASINs" className="text-xs font-medium mb-1 block" />
             <FilterMultiSelect
               items={opts["asin"] || []}
               allowed={new Set()}
@@ -86,7 +86,7 @@ export function AllowBlockFiltersSection({
             />
           </div>
           <div>
-            <Label className="text-xs font-medium mb-1 block">Variation Families</Label>
+            <FilterLabel filterKey="excludeVariationFamilies" className="text-xs font-medium mb-1 block" />
             <FilterMultiSelect
               items={opts["variation_family"] || []}
               allowed={new Set()}
@@ -98,7 +98,7 @@ export function AllowBlockFiltersSection({
             />
           </div>
           <div>
-            <Label className="text-xs font-medium mb-1 block">Approval Status</Label>
+            <FilterLabel filterKey="excludeApprovalStatuses" className="text-xs font-medium mb-1 block" />
             <FilterMultiSelect
               items={opts["approval_status"] || []}
               allowed={new Set()}

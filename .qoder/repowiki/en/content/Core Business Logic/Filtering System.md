@@ -11,15 +11,17 @@
 - [allow-block-filters.tsx](file://GiantsEye/components/portfolio/filter-sections/allow-block-filters.tsx)
 - [filter-request.ts](file://GiantsEye/lib/filter-request.ts)
 - [FilterContext.tsx](file://GiantsEye/contexts/FilterContext.tsx)
+- [types.ts](file://GiantsEye/lib/types.ts)
 </cite>
 
 ## Update Summary
 **Changes Made**
-- Updated backend filtering system to support unified allow/block paradigm
-- Enhanced portfolio engine to handle new filter state structure with allowCategories/allowBrands fields
+- Enhanced backend filtering system to support unified allow/block paradigm with new filter state structure
+- Updated portfolio engine to handle new filter state structure with allowCategories/allowBrands fields
 - Added comprehensive documentation for the new allow/block filter configuration
-- Updated filter translation logic to accommodate the new state structure
-- Enhanced filtering logic to work with allowCategories/allowBrands fields
+- Enhanced filter translation logic to accommodate the new state structure
+- Improved filtering logic to work with allowCategories/allowBrands fields
+- Updated frontend filter management to support unified allow/block state
 
 ## Table of Contents
 1. [Introduction](#introduction)

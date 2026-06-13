@@ -98,6 +98,8 @@ function AsinRow({
 
 function BrandRow({ item }: { item: SelectedItem }) {
   const [expanded, setExpanded] = useState(false);
+  const [showInPortfolio, setShowInPortfolio] = useState(true);
+  const [showOutOfPortfolio, setShowOutOfPortfolio] = useState(false);
 
   return (
     <div className="border-b border-border last:border-0">
@@ -120,17 +122,52 @@ function BrandRow({ item }: { item: SelectedItem }) {
         </span>
         <Badge className="text-[10px] ml-1">{item.status}</Badge>
       </button>
-      {expanded && item.products.length > 0 && (
+      {expanded && (
         <div className="pb-2">
-          {item.products.map((p) => (
-            <AsinRow key={p.asin} product={p} />
-          ))}
+          {/* In Portfolio ASINs */}
+          <Collapsible open={showInPortfolio} onOpenChange={setShowInPortfolio}>
+            <CollapsibleTrigger asChild>
+              <button className="flex items-center gap-2 w-full text-left px-4 py-1.5 bg-muted/30 hover:bg-muted/50 rounded text-xs font-medium">
+                {showInPortfolio ? (
+                  <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                ) : (
+                  <ChevronRight className="h-3 w-3 text-muted-foreground" />
+                )}
+                <span>In Portfolio ({item.products.length})</span>
+              </button>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <div className="ml-2">
+                {item.products.map((p) => (
+                  <AsinRow key={p.asin} product={p} />
+                ))}
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
+
+          {/* Out of Portfolio ASINs */}
+          {item.non_selected_products.length > 0 && (
+            <Collapsible open={showOutOfPortfolio} onOpenChange={setShowOutOfPortfolio}>
+              <CollapsibleTrigger asChild>
+                <button className="flex items-center gap-2 w-full text-left px-4 py-1.5 bg-muted/20 hover:bg-muted/40 rounded text-xs font-medium mt-1">
+                  {showOutOfPortfolio ? (
+                    <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                  ) : (
+                    <ChevronRight className="h-3 w-3 text-muted-foreground" />
+                  )}
+                  <span>Not in Portfolio ({item.non_selected_products.length})</span>
+                </button>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <div className="ml-2">
+                  {item.non_selected_products.map((p) => (
+                    <AsinRow key={`non-selected-${p.asin}`} product={p} />
+                  ))}
+                </div>
+              </CollapsibleContent>
+            </Collapsible>
+          )}
         </div>
-      )}
-      {expanded && item.products.length === 0 && (
-        <p className="text-xs text-muted-foreground italic px-8 pb-2">
-          No individual ASINs returned in this selection.
-        </p>
       )}
     </div>
   );

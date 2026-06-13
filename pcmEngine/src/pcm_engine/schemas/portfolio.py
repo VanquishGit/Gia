@@ -64,6 +64,7 @@ class SelectedItem(BaseModel):
     estimated_cost: float
     estimated_revenue: float
     products: list[RankedProduct] = Field(default_factory=list)
+    non_selected_products: list[RankedProduct] = Field(default_factory=list)
     status: str = "SELECTED"
     explanation: str = ""
 

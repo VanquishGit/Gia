@@ -74,6 +74,7 @@ type FilterAction =
   | { type: "SET_LOADING"; payload: boolean }
   | { type: "SET_FILE"; payload: { file: File; meta: ParseWorkbookResponse } }
   | { type: "CLEAR_FILE" }
+  | { type: "RESTORE_SESSION"; payload: SessionState }
   | { type: "SET_GROUP_BY"; payload: "root" | "sub" }
   | { type: "SET_GROUP_MODE"; payload: "brand" | "asin" }
   | { type: "SET_DISPLAY_MODE"; payload: "percentage" | "raw" }
@@ -170,6 +171,7 @@ function applyPresetToState(
 // ---------------------------------------------------------------------------
 
 const PRESETS_KEY = "giantseye_filter_presets";
+const SESSION_KEY = "giantseye_session_state";
 
 function loadPresetsFromStorage(): FilterPreset[] {
   if (typeof window === "undefined") return [];
@@ -190,6 +192,39 @@ function savePresetsToStorage(presets: FilterPreset[]) {
   }
 }
 
+// Session state persistence (survives page refresh, cleared on tab close)
+interface SessionState {
+  workbookId: string;
+  fileMetadata: ParseWorkbookResponse;
+}
+
+function saveSessionToStorage(state: PortfolioFilterState) {
+  if (typeof window === "undefined") return;
+  if (!state.workbookId || !state.fileMetadata) {
+    sessionStorage.removeItem(SESSION_KEY);
+    return;
+  }
+  try {
+    const sessionData: SessionState = {
+      workbookId: state.workbookId,
+      fileMetadata: state.fileMetadata,
+    };
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionData));
+  } catch {
+    // storage full or unavailable
+  }
+}
+
+function loadSessionFromStorage(): SessionState | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Reducer
 // ---------------------------------------------------------------------------
@@ -206,28 +241,45 @@ function filterReducer(
       const meta = action.payload.meta;
       const asinParams = buildParameterFilters(meta.numeric_columns);
       const opts = meta.option_fields ?? {};
-      const allCategories = opts["category"] ?? [];
-      const allBrands = opts["brand"] ?? [];
-      return {
+      const newState: PortfolioFilterState = {
         ...initialState,
         uploadedFile: action.payload.file,
         workbookId: meta.workbook_id,
         fileMetadata: meta,
         asinParameters: asinParams,
-        allowCategories: new Set(),  // empty = all allowed
-        allowBrands: new Set(),      // empty = all allowed
+        allowCategories: new Set<string>(),  // empty = all allowed
+        allowBrands: new Set<string>(),      // empty = all allowed
         displayMode: state.displayMode,
         savedPresets: state.savedPresets,
         lastUpdated: Date.now(),
       };
+      // Save to session storage
+      saveSessionToStorage(newState);
+      return newState;
     }
 
-    case "CLEAR_FILE":
+    case "RESTORE_SESSION": {
+      const session = action.payload;
+      const asinParams = buildParameterFilters(session.fileMetadata.numeric_columns);
       return {
+        ...state,
+        workbookId: session.workbookId,
+        fileMetadata: session.fileMetadata,
+        asinParameters: asinParams,
+        lastUpdated: Date.now(),
+      };
+    }
+
+    case "CLEAR_FILE": {
+      const newState = {
         ...initialState,
         displayMode: state.displayMode,
         savedPresets: state.savedPresets,
       };
+      // Clear session storage
+      saveSessionToStorage(newState);
+      return newState;
+    }
 
     case "SET_GROUP_BY":
       return { ...state, groupBy: action.payload, lastUpdated: Date.now() };
@@ -381,6 +433,14 @@ export function FilterProvider({ children }: { children: ReactNode }) {
     const saved = loadPresetsFromStorage();
     if (saved.length > 0) {
       dispatch({ type: "HYDRATE_PRESETS", payload: saved });
+    }
+  }, []);
+
+  // Restore session state from sessionStorage on mount (survives page refresh)
+  useEffect(() => {
+    const session = loadSessionFromStorage();
+    if (session) {
+      dispatch({ type: "RESTORE_SESSION", payload: session });
     }
   }, []);
 
