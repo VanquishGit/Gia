@@ -28,6 +28,17 @@ export function GradientSlider({
   const currentMax = max ?? hi;
   const step = 0.01;
 
+  // Calculate selectivity for heatmap
+  const rangeSpan = currentMax - currentMin;
+  const domainSpan = hi - lo;
+  const selectivity = domainSpan > 0 ? 1 - (rangeSpan / domainSpan) : 0;
+  
+  // Heatmap color: green (0) → yellow (0.5) → red (1.0)
+  const heatmapHue = 130 - selectivity * 130;
+  const heatmapSat = 60 + selectivity * 20;
+  const heatmapLight = 45 + selectivity * 10;
+  const heatmapColor = `hsla(${heatmapHue}, ${heatmapSat}%, ${heatmapLight}%, 0.15)`;
+
   const fmt = (v: number) => v.toFixed(2);
 
   return (
@@ -65,7 +76,8 @@ export function GradientSlider({
           min={lo}
           max={hi}
           placeholder={fmt(lo)}
-          className="h-5 text-[10px] px-1.5 flex-1"
+          className="h-5 text-[10px] px-1.5 flex-1 transition-colors"
+          style={{ backgroundColor: heatmapColor }}
           onChange={(e) => {
             const val = e.target.value === "" ? null : Math.max(lo, Math.min(hi, parseFloat(e.target.value)));
             onChange(val, max);
@@ -79,7 +91,8 @@ export function GradientSlider({
           min={lo}
           max={hi}
           placeholder={fmt(hi)}
-          className="h-5 text-[10px] px-1.5 flex-1"
+          className="h-5 text-[10px] px-1.5 flex-1 transition-colors"
+          style={{ backgroundColor: heatmapColor }}
           onChange={(e) => {
             const val = e.target.value === "" ? null : Math.max(lo, Math.min(hi, parseFloat(e.target.value)));
             onChange(min, val);

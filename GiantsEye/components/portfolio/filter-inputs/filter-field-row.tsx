@@ -35,18 +35,24 @@ interface FilterFieldRowProps {
  */
 export function FilterFieldRow({ tier, fieldId }: FilterFieldRowProps) {
   const { state, dispatch } = useFilter();
-  const def = getFilterDefinition(fieldId);
-
-  // Get the current filter state for this field
-  const tierFilters =
-    tier === "asin" ? state.asinFilters : tier === "brand" ? state.brandFilters : state.categoryFilters;
-  const filter = tierFilters.find((f) => f.field_id === fieldId);
-
+  
   // Get static items from option_fields (V1 backward compat)
   const staticItems = useMemo(() => {
     const opts = state.fileMetadata?.option_fields ?? {};
     return opts[fieldId] || undefined;
   }, [state.fileMetadata, fieldId]);
+
+  const def = getFilterDefinition(fieldId);
+
+  // Hide heavy_item filter when in brand presentation mode
+  if (fieldId === "heavy_item" && state.groupMode === "brand") {
+    return null;
+  }
+
+  // Get the current filter state for this field
+  const tierFilters =
+    tier === "asin" ? state.asinFilters : tier === "brand" ? state.brandFilters : state.categoryFilters;
+  const filter = tierFilters.find((f) => f.field_id === fieldId);
 
   if (!def || !filter) return null;
 
@@ -76,7 +82,14 @@ export function FilterFieldRow({ tier, fieldId }: FilterFieldRowProps) {
   };
 
   const domainMin = def.domain[0] ?? 0;
-  const domainMax = def.domain[1] ?? 100;
+  
+  // Use actual dataset max if available, otherwise fall back to metadata definition
+  const datasetMax = useMemo(() => {
+    const col = state.fileMetadata?.numeric_columns?.find(c => c.field_id === fieldId);
+    return col?.max;
+  }, [state.fileMetadata, fieldId]);
+  
+  const domainMax = def.domain[1] ?? datasetMax ?? 100;
 
   const renderInput = () => {
     switch (def.uiControl) {

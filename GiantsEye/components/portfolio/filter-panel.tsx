@@ -351,7 +351,6 @@ export function FilterPanel() {
         <SavePresetDialog />
         <PresetSelector />
         <div className="flex-1" />
-        <CountIndicator />
       </div>
 
       {state.activePreset && (

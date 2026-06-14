@@ -34,14 +34,19 @@ export function AllowBlockFiltersSection({
 
   // Calculate badge count only when configured
   const badgeCount = isConfigured
-    ? state.allowCategories.size +
-      state.excludeCategories.size +
-      state.allowBrands.size +
+    ? state.excludeCategories.size +
       state.excludeBrands.size +
       state.excludeAsins.size +
       state.excludeVariationFamilies.size +
       state.excludeApprovalStatuses.size || undefined
     : undefined;
+
+  // Build brand/product count map
+  const brandCounts: Record<string, number> = {};
+  if (state.fileMetadata?.option_fields?.brand) {
+    // Count products per brand from the dataset
+    // This would need to come from metadata - for now using placeholder
+  }
 
   return (
     <FilterSection
@@ -55,10 +60,8 @@ export function AllowBlockFiltersSection({
             <FilterLabel filterKey="allowCategories" className="text-xs font-medium mb-1 block" />
             <FilterMultiSelect
               items={opts["category"] || []}
-              allowed={state.allowCategories}
               excluded={state.excludeCategories}
-              allowField="allowCategories"
-              excludeField="excludeCategories"
+              field="excludeCategories"
               label="categories"
             />
           </div>
@@ -66,47 +69,37 @@ export function AllowBlockFiltersSection({
             <FilterLabel filterKey="allowBrands" className="text-xs font-medium mb-1 block" />
             <FilterMultiSelect
               items={opts["brand"] || []}
-              allowed={state.allowBrands}
               excluded={state.excludeBrands}
-              allowField="allowBrands"
-              excludeField="excludeBrands"
+              field="excludeBrands"
               label="brands"
+              itemCounts={brandCounts}
             />
           </div>
           <div>
             <FilterLabel filterKey="excludeASINs" className="text-xs font-medium mb-1 block" />
             <FilterMultiSelect
               items={opts["asin"] || []}
-              allowed={new Set()}
               excluded={state.excludeAsins}
-              allowField="excludeAsins"
-              excludeField="excludeAsins"
+              field="excludeAsins"
               label="ASINs"
-              hasAllow={false}
             />
           </div>
           <div>
             <FilterLabel filterKey="excludeVariationFamilies" className="text-xs font-medium mb-1 block" />
             <FilterMultiSelect
               items={opts["variation_family"] || []}
-              allowed={new Set()}
               excluded={state.excludeVariationFamilies}
-              allowField="excludeVariationFamilies"
-              excludeField="excludeVariationFamilies"
+              field="excludeVariationFamilies"
               label="variation families"
-              hasAllow={false}
             />
           </div>
           <div>
             <FilterLabel filterKey="excludeApprovalStatuses" className="text-xs font-medium mb-1 block" />
             <FilterMultiSelect
               items={opts["approval_status"] || []}
-              allowed={new Set()}
               excluded={state.excludeApprovalStatuses}
-              allowField="excludeApprovalStatuses"
-              excludeField="excludeApprovalStatuses"
+              field="excludeApprovalStatuses"
               label="approval statuses"
-              hasAllow={false}
             />
           </div>
         </div>

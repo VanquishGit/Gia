@@ -11,6 +11,7 @@ import { FileUploadPanel } from "@/components/portfolio/file-upload-panel";
 import { FilterPanel } from "@/components/portfolio/filter-panel";
 import { ResultsPanel } from "@/components/portfolio/results-panel";
 import { BuildLoader } from "@/components/portfolio/build-loader";
+import { FilterPreviewDock } from "@/components/portfolio/filter-preview-dock";
 
 import { Button } from "@/components/ui/button";
 import { Play, Download, AlertCircle } from "lucide-react";
@@ -119,6 +120,9 @@ export function PortfolioBuilder() {
           <ResultsPanel results={results} />
         </div>
       </div>
+      
+      {/* Floating filter preview dock */}
+      <FilterPreviewDock />
     </>
   );
 }

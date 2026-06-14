@@ -14,24 +14,20 @@ import { Search, X, Check, Minus, XCircle } from "lucide-react";
 
 interface FilterMultiSelectProps {
   items: string[];
-  allowed: Set<string>;
   excluded: Set<string>;
-  allowField: SetField;
-  excludeField: SetField;
+  field: SetField;
   label: string;
-  hasAllow?: boolean;  // Some filters (like ASINs) don't have allow lists
+  itemCounts?: Record<string, number>; // item → count (e.g., brand → product count)
 }
 
 const PAGE_SIZE = 50;
 
 export function FilterMultiSelect({
   items,
-  allowed,
   excluded,
-  allowField,
-  excludeField,
+  field,
   label,
-  hasAllow = true,
+  itemCounts,
 }: FilterMultiSelectProps) {
   const { dispatch } = useFilter();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -63,41 +59,26 @@ export function FilterMultiSelect({
     [hasMore, filteredItems.length]
   );
 
-  // Get item state: "allowed" | "excluded" | "neutral"
-  const getItemState = (item: string): "allowed" | "excluded" | "neutral" => {
+  // Get item state: "excluded" | "included"
+  const getItemState = (item: string): "excluded" | "included" => {
     if (excluded.has(item)) return "excluded";
-    if (hasAllow && allowed.has(item)) return "allowed";
-    return "neutral";
+    return "included";
   };
 
-  // Toggle cycles through: neutral → allowed → excluded → neutral
+  // Toggle cycles through: included → excluded → included
   const toggleItem = (item: string) => {
     const currentState = getItemState(item);
     
-    if (currentState === "neutral") {
-      // Neutral → Allowed (if hasAllow), otherwise → Excluded
-      if (hasAllow) {
-        const newAllowed = new Set(allowed);
-        newAllowed.add(item);
-        dispatch({ type: "SET_SET_VALUES", payload: { field: allowField, values: newAllowed } });
-      } else {
-        const newExcluded = new Set(excluded);
-        newExcluded.add(item);
-        dispatch({ type: "SET_SET_VALUES", payload: { field: excludeField, values: newExcluded } });
-      }
-    } else if (currentState === "allowed") {
-      // Allowed → Excluded
-      const newAllowed = new Set(allowed);
-      newAllowed.delete(item);
+    if (currentState === "included") {
+      // Include → Exclude
       const newExcluded = new Set(excluded);
       newExcluded.add(item);
-      dispatch({ type: "SET_SET_VALUES", payload: { field: allowField, values: newAllowed } });
-      dispatch({ type: "SET_SET_VALUES", payload: { field: excludeField, values: newExcluded } });
+      dispatch({ type: "SET_SET_VALUES", payload: { field, values: newExcluded } });
     } else {
-      // Excluded → Neutral
+      // Exclude → Include (remove from excluded)
       const newExcluded = new Set(excluded);
       newExcluded.delete(item);
-      dispatch({ type: "SET_SET_VALUES", payload: { field: excludeField, values: newExcluded } });
+      dispatch({ type: "SET_SET_VALUES", payload: { field, values: newExcluded } });
     }
   };
 
@@ -108,36 +89,20 @@ export function FilterMultiSelect({
   }
 
   // Calculate counts
-  const allowedCount = hasAllow ? allowed.size : 0;
   const excludedCount = excluded.size;
-  const isFiltering = allowedCount > 0 || excludedCount > 0;
+  const isFiltering = excludedCount > 0;
   
   const summary = isFiltering
-    ? hasAllow
-      ? `${allowedCount} allowed, ${excludedCount} excluded`
-      : `${excludedCount} excluded`
+    ? `${excludedCount} excluded`
     : `All ${items.length}`;
 
   // Action handlers
-  const allowAll = () => {
-    if (hasAllow) {
-      dispatch({ type: "SET_SET_VALUES", payload: { field: allowField, values: new Set(items) } });
-      dispatch({ type: "SET_SET_VALUES", payload: { field: excludeField, values: new Set() } });
-    }
-  };
-
-  const excludeNone = () => {
-    dispatch({ type: "SET_SET_VALUES", payload: { field: excludeField, values: new Set() } });
-    if (hasAllow) {
-      dispatch({ type: "SET_SET_VALUES", payload: { field: allowField, values: new Set() } });
-    }
+  const resetAll = () => {
+    dispatch({ type: "SET_SET_VALUES", payload: { field, values: new Set() } });
   };
 
   const excludeAll = () => {
-    if (hasAllow) {
-      dispatch({ type: "SET_SET_VALUES", payload: { field: allowField, values: new Set() } });
-    }
-    dispatch({ type: "SET_SET_VALUES", payload: { field: excludeField, values: new Set(items) } });
+    dispatch({ type: "SET_SET_VALUES", payload: { field, values: new Set(items) } });
   };
 
   return (
@@ -164,7 +129,7 @@ export function FilterMultiSelect({
         <DialogContent className="max-w-[500px] max-h-[80vh] flex flex-col">
           <DialogHeader>
             <DialogTitle className="text-sm">
-              Filter {label} ({allowedCount} allowed, {excludedCount} excluded)
+              Filter {label} ({excludedCount} excluded)
             </DialogTitle>
           </DialogHeader>
 
@@ -194,23 +159,13 @@ export function FilterMultiSelect({
 
           {/* Action buttons */}
           <div className="flex items-center gap-1 border-b pb-2">
-            {hasAllow && (
-              <button
-                type="button"
-                onClick={allowAll}
-                className="h-6 text-[10px] px-2 rounded hover:bg-muted transition-colors"
-              >
-                <Check className="inline h-3 w-3 mr-1" />
-                Allow All
-              </button>
-            )}
             <button
               type="button"
-              onClick={excludeNone}
+              onClick={resetAll}
               className="h-6 text-[10px] px-2 rounded hover:bg-muted transition-colors"
             >
               <Minus className="inline h-3 w-3 mr-1" />
-              Reset
+              Reset (Include All)
             </button>
             <button
               type="button"
@@ -235,23 +190,24 @@ export function FilterMultiSelect({
               <div className="p-1 space-y-0.5">
                 {visibleItems.map((item: string) => {
                   const state = getItemState(item);
+                  const count = itemCounts?.[item];
                   return (
                     <button
                       key={item}
                       type="button"
                       onClick={() => toggleItem(item)}
                       className={`w-full text-left px-2 py-1.5 text-xs rounded-sm transition-colors flex items-center gap-2 ${
-                        state === "allowed"
-                          ? "bg-primary/10 text-primary"
-                          : state === "excluded"
+                        state === "excluded"
                           ? "bg-destructive/10 text-destructive line-through opacity-60"
                           : "hover:bg-muted"
                       }`}
                     >
-                      {state === "allowed" && <Check className="h-3 w-3 shrink-0" />}
                       {state === "excluded" && <XCircle className="h-3 w-3 shrink-0" />}
-                      {state === "neutral" && <Minus className="h-3 w-3 shrink-0 text-muted-foreground" />}
-                      <span className="truncate">{item}</span>
+                      {state === "included" && <Check className="h-3 w-3 shrink-0 text-green-600" />}
+                      <span className="truncate flex-1">{item}</span>
+                      {count !== undefined && (
+                        <span className="text-[10px] text-muted-foreground">({count})</span>
+                      )}
                     </button>
                   );
                 })}
@@ -270,7 +226,7 @@ export function FilterMultiSelect({
               {filteredItems.length} {label.toLowerCase()} shown
               {filteredItems.length !== items.length && ` (${items.length} total)`}
             </span>
-            <span>{allowedCount} allowed, {excludedCount} excluded</span>
+            <span>{excludedCount} excluded</span>
           </div>
         </DialogContent>
       </Dialog>

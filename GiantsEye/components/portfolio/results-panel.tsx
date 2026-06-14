@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ClickableASIN } from "@/components/ui/clickable-asin";
 import {
   Collapsible,
   CollapsibleContent,
@@ -49,9 +50,7 @@ function AsinRow({
         ) : (
           <ChevronRight className="h-3 w-3 text-muted-foreground shrink-0" />
         )}
-        <span className="text-xs font-mono text-muted-foreground w-[90px] shrink-0">
-          {product.asin}
-        </span>
+        <ClickableASIN asin={product.asin} className="text-muted-foreground w-[90px] shrink-0" />
         <span className="text-xs truncate flex-1">{product.title}</span>
         <span className="text-xs font-medium w-16 text-right">
           {product.final_score.toFixed(2)}
@@ -192,9 +191,7 @@ function AsinFlatRow({ item }: { item: SelectedItem }) {
           <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
         )}
         <span className="text-xs text-muted-foreground w-6">{item.rank}</span>
-        <span className="text-xs font-mono w-[90px] shrink-0">
-          {item.asin || "—"}
-        </span>
+        <ClickableASIN asin={item.asin || ""} className="w-[90px] shrink-0" />
         <span className="text-sm font-medium flex-1 truncate">{item.title || item.brand}</span>
         <span className="text-xs text-muted-foreground w-20">{item.brand}</span>
         <Badge variant="secondary" className="text-[10px]">

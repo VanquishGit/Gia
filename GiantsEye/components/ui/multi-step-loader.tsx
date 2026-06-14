@@ -1,7 +1,7 @@
 "use client";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "motion/react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 const CheckIcon = ({ className }: { className?: string }) => {
   return (
@@ -94,16 +94,47 @@ export const MultiStepLoader = ({
   loading,
   duration = 2000,
   loop = true,
+  minDuration = 3000, // Minimum time to show loader (ms)
 }: {
   loadingStates: LoadingState[];
   loading?: boolean;
   duration?: number;
   loop?: boolean;
+  minDuration?: number;
 }) => {
   const [currentState, setCurrentState] = useState(0);
+  const [effectiveLoading, setEffectiveLoading] = useState(false);
+  const startTime = useRef<number>(0);
 
   useEffect(() => {
-    if (!loading) {
+    if (loading && !startTime.current) {
+      startTime.current = Date.now();
+      setEffectiveLoading(true);
+    }
+    
+    if (!loading && startTime.current) {
+      const elapsed = Date.now() - startTime.current;
+      if (elapsed < minDuration) {
+        // Not yet reached minimum duration, wait
+        const timeout = setTimeout(() => {
+          setEffectiveLoading(false);
+          setCurrentState(0);
+          startTime.current = 0;
+        }, minDuration - elapsed);
+        return () => clearTimeout(timeout);
+      } else {
+        // Past minimum duration, can stop
+        setEffectiveLoading(false);
+        setCurrentState(0);
+        startTime.current = 0;
+      }
+    } else if (loading) {
+      setEffectiveLoading(true);
+    }
+  }, [loading, minDuration]);
+
+  useEffect(() => {
+    if (!effectiveLoading) {
       setCurrentState(0);
       return;
     }
@@ -118,10 +149,10 @@ export const MultiStepLoader = ({
     }, duration);
 
     return () => clearTimeout(timeout);
-  }, [currentState, loading, loop, loadingStates.length, duration]);
+  }, [currentState, effectiveLoading, loop, loadingStates.length, duration]);
   return (
     <AnimatePresence mode="wait">
-      {loading && (
+      {effectiveLoading && (
         <motion.div
           initial={{
             opacity: 0,
