@@ -53,6 +53,7 @@ class RankedProduct(BaseModel):
     approval_status: str = ""
     final_score: float = 0.0
     monthly_sales: float = 0.0
+    max_sellers_90d: int | None = None
     est_revenue: float = 0.0
     bb_price: float | None = None
     bb_price_90d_avg: float | None = None
@@ -73,6 +74,7 @@ class ParsedWorkbook(BaseModel):
     products: list[RankedProduct]
     brands: list[BrandAnalysisRow] = Field(default_factory=list)
     numeric_columns: list[ColumnMetadata] = Field(default_factory=list)
+    numeric_max_values: dict[str, float] = Field(default_factory=dict)
     option_fields: dict[str, list[str]] = Field(default_factory=dict)
     warnings: list[str] = Field(default_factory=list)
 
@@ -84,6 +86,7 @@ class ParseWorkbookResponse(BaseModel):
     total_brands: int
     total_categories: int
     numeric_columns: list[ColumnMetadata]
+    numeric_max_values: dict[str, float] = Field(default_factory=dict)
     option_fields: dict[str, list[str]]
     warnings: list[str] = Field(default_factory=list)
 

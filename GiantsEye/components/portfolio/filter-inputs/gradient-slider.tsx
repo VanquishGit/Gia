@@ -1,7 +1,9 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { Slider } from "@/components/ui/slider";
 import { Input } from "@/components/ui/input";
+import { heatmapSliderClass } from "./slider-heatmap";
 
 interface GradientSliderProps {
   min: number | null;
@@ -38,6 +40,7 @@ export function GradientSlider({
   const heatmapSat = 60 + selectivity * 20;
   const heatmapLight = 45 + selectivity * 10;
   const heatmapColor = `hsla(${heatmapHue}, ${heatmapSat}%, ${heatmapLight}%, 0.15)`;
+  const heatmapRangeColor = `hsl(${heatmapHue}, ${heatmapSat}%, ${heatmapLight}%)`;
 
   const fmt = (v: number) => v.toFixed(2);
 
@@ -65,7 +68,8 @@ export function GradientSlider({
           max={hi}
           step={step}
           onValueChange={([a, b]) => onChange(a, b)}
-          className="w-full relative z-10"
+          className={`w-full relative z-10 ${heatmapSliderClass}`}
+          style={{ "--slider-heatmap": heatmapRangeColor } as CSSProperties}
         />
       </div>
       <div className="flex gap-1.5 items-center">

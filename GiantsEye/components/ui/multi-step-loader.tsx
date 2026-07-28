@@ -94,7 +94,7 @@ export const MultiStepLoader = ({
   loading,
   duration = 2000,
   loop = true,
-  minDuration = 3000, // Minimum time to show loader (ms)
+  minDuration = 5000,
 }: {
   loadingStates: LoadingState[];
   loading?: boolean;

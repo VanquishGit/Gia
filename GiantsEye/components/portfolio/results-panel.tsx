@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { ClickableASIN } from "@/components/ui/clickable-asin";
 import {
   Collapsible,
@@ -32,12 +31,21 @@ function AsinRow({
     brand: string;
     final_score: number;
     monthly_sales: number;
+    max_sellers_90d?: number | null;
     est_revenue: number;
     bb_price: number | null;
+    approval_status?: string;
     metrics: Record<string, unknown>;
   };
 }) {
   const [expanded, setExpanded] = useState(false);
+  const approvalStatus = product.approval_status || "Unknown";
+  const approvalVariant =
+    approvalStatus === "Approved"
+      ? "default"
+      : approvalStatus === "Restricted"
+        ? "destructive"
+        : "secondary";
 
   return (
     <div className="border-l-2 border-muted pl-3 ml-3">
@@ -58,6 +66,9 @@ function AsinRow({
         <span className="text-xs text-muted-foreground w-20 text-right">
           £{product.est_revenue.toFixed(0)}
         </span>
+        <Badge variant={approvalVariant} className="text-[10px] w-20 justify-center">
+          {approvalStatus}
+        </Badge>
       </button>
       {expanded && (
         <div className="ml-5 py-1 grid grid-cols-3 gap-1 text-[10px]">
@@ -74,6 +85,10 @@ function AsinRow({
           <div>
             <span className="text-muted-foreground">Brand: </span>
             <span className="font-medium">{product.brand}</span>
+          </div>
+          <div>
+            <span className="text-muted-foreground">Max Sellers 90d: </span>
+            <span className="font-medium">{product.max_sellers_90d ?? "-"}</span>
           </div>
           {Object.entries(product.metrics || {})
             .slice(0, 12)

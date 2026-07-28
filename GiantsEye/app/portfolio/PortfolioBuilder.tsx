@@ -16,6 +16,11 @@ import { FilterPreviewDock } from "@/components/portfolio/filter-preview-dock";
 import { Button } from "@/components/ui/button";
 import { Play, Download, AlertCircle } from "lucide-react";
 
+function portfolioTitleFromFile(file: File | null): string | null {
+  if (!file?.name) return null;
+  return file.name.replace(/\.[^.]+$/, "");
+}
+
 export function PortfolioBuilder() {
   const { state } = useFilter();
   const [results, setResults] = useState<BuildResponse | null>(null);
@@ -31,6 +36,7 @@ export function PortfolioBuilder() {
     try {
       const req: BuildRequest = {
         schema_version: String(SCHEMA_VERSION),
+        portfolio_title: portfolioTitleFromFile(state.uploadedFile),
         workbook_id: state.workbookId,
         filters: buildFiltersFromState(state),
         portfolio: {
@@ -61,6 +67,7 @@ export function PortfolioBuilder() {
     try {
       const blob = await exportPortfolio({
         schema_version: String(SCHEMA_VERSION),
+        portfolio_title: results.request.portfolio_title || portfolioTitleFromFile(state.uploadedFile),
         workbook_id: state.workbookId,
         filters: results.request.filters || undefined,
         portfolio: results.request.portfolio,
@@ -72,7 +79,7 @@ export function PortfolioBuilder() {
       const msg = err instanceof Error ? err.message : "Export failed";
       setBuildError(msg);
     }
-  }, [state.workbookId, results]);
+  }, [state.workbookId, state.uploadedFile, results]);
 
   return (
     <>

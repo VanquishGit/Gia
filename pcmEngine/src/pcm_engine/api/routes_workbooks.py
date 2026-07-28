@@ -88,6 +88,7 @@ def parse_workbook(file: UploadFile = File(...)) -> ParseWorkbookResponse:
         total_brands=len(parsed.option_fields.get("brand", [])) or len(parsed.brands),
         total_categories=len(parsed.option_fields.get("category", [])),
         numeric_columns=parsed.numeric_columns,
+        numeric_max_values=parsed.numeric_max_values,
         option_fields=parsed.option_fields,
         warnings=parsed.warnings,
     )

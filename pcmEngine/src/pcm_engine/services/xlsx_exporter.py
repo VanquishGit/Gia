@@ -20,6 +20,19 @@ def _safe_sheet_name(name: str) -> str:
     return cleaned[:31] if cleaned else "Sheet"
 
 
+def _short_title(title: str, *, max_chars: int = 50, max_words: int = 8) -> str:
+    words = title.split()
+    shortened = " ".join(words[:max_words]) if words else "Untitled Portfolio"
+    if len(shortened) > max_chars:
+        shortened = shortened[: max_chars - 3].rstrip() + "..."
+    return shortened
+
+
+def _product_max_sellers(product: Any) -> int | str:
+    value = getattr(product, "max_sellers_90d", None)
+    return int(value) if value is not None else ""
+
+
 def _add_formats(wb: xlsxwriter.Workbook) -> dict[str, Any]:
     """Create reusable cell formats matching asinRanking styling."""
     return {
@@ -175,13 +188,19 @@ def _write_summary_sheet(
     wb: xlsxwriter.Workbook,
     fmts: dict[str, Any],
     results: list[PortfolioResult],
+    workbook_title: str | None = None,
 ) -> None:
     ws = wb.add_worksheet("Summary")
     ws.set_column(0, 0, 28)
     ws.set_column(1, 11, 16)
 
     # Title
-    ws.merge_range(0, 0, 0, 5, "GiantsEye — Portfolio Summary", fmts["title"])
+    title = (
+        _short_title(f"{workbook_title} Portfolio Summary")
+        if workbook_title
+        else "GiantsEye Portfolio Summary"
+    )
+    ws.merge_range(0, 0, 0, 5, title, fmts["title"])
     row = 2
 
     headers = [
@@ -228,6 +247,7 @@ def _write_portfolio_sheet(
     wb: xlsxwriter.Workbook,
     fmts: dict[str, Any],
     portfolio: PortfolioResult,
+    workbook_title: str | None = None,
 ) -> None:
     ws = wb.add_worksheet(_safe_sheet_name(portfolio.portfolio_name))
     ws.set_column(0, 0, 6)
@@ -236,7 +256,12 @@ def _write_portfolio_sheet(
     ws.set_column(3, 10, 14)
 
     # Title
-    ws.merge_range(0, 0, 0, 5, portfolio.portfolio_name, fmts["title"])
+    raw_title = (
+        f"{workbook_title} {portfolio.portfolio_name}"
+        if workbook_title
+        else portfolio.portfolio_name
+    )
+    ws.merge_range(0, 0, 0, 5, _short_title(raw_title), fmts["title"])
     row = 2
 
     # Portfolio breakdown section
@@ -288,6 +313,8 @@ def _write_brand_view(
     row += 1
 
     for item in selected:
+        ws.merge_range(row, 0, row, 8, f"Brand: {item.brand}", fmts["section_header"])
+        row += 1
         ws.write_number(row, 0, int(item.rank), fmts["brand_row"])
         ws.write(row, 1, item.brand, fmts["brand_row"])
         ws.write_number(row, 2, float(item.score), _score_format(fmts, item.score))
@@ -306,6 +333,8 @@ def _write_brand_view(
                 "Monthly Sales",
                 "Revenue (£)",
                 "BB Price (£)",
+                "Approval Status",
+                "Max Sellers 90d",
             ]
             for col, h in enumerate(asin_headers):
                 ws.write(row, col, h, fmts["col_header"])
@@ -326,9 +355,17 @@ def _write_brand_view(
                     float(p.bb_price) if p.bb_price is not None else "",
                     fmts["currency"],
                 )
+                ws.write(row, 7, p.approval_status or "", fmts["data_cell"])
+                max_sellers = _product_max_sellers(p)
+                if max_sellers == "":
+                    ws.write(row, 8, "", fmts["data_cell"])
+                else:
+                    ws.write_number(row, 8, max_sellers, fmts["metric_value_int"])
                 row += 1
 
-    ws.autofilter(start_row, 0, row - 1, len(headers) - 1)
+        row += 1
+
+    ws.autofilter(start_row, 0, row - 1, 8)
 
 
 def _write_asin_view(
@@ -348,6 +385,8 @@ def _write_asin_view(
         "Revenue (£)",
         "BB Price (£)",
         "Status",
+        "Approval Status",
+        "Max Sellers 90d",
     ]
     for col, h in enumerate(headers):
         ws.write(row, col, h, fmts["col_header"])
@@ -374,6 +413,12 @@ def _write_asin_view(
                     fmts["currency"],
                 )
                 ws.write(row, 8, item.status, fmts["data_cell"])
+                ws.write(row, 9, p.approval_status or "", fmts["data_cell"])
+                max_sellers = _product_max_sellers(p)
+                if max_sellers == "":
+                    ws.write(row, 10, "", fmts["data_cell"])
+                else:
+                    ws.write_number(row, 10, max_sellers, fmts["metric_value_int"])
                 row += 1
         else:
             # No nested products — write the selected item itself
@@ -388,6 +433,8 @@ def _write_asin_view(
             ws.write_number(row, 6, float(item.estimated_revenue), fmts["currency"])
             ws.write(row, 7, "", fmts["data_cell"])
             ws.write(row, 8, item.status, fmts["data_cell"])
+            ws.write(row, 9, "", fmts["data_cell"])
+            ws.write(row, 10, "", fmts["data_cell"])
             row += 1
 
     ws.autofilter(start_row, 0, row - 1, len(headers) - 1)
@@ -401,13 +448,14 @@ def export_portfolios_to_xlsx_bytes(
     fmts = _add_formats(wb)
 
     results = build_response.portfolios
+    workbook_title = build_response.request.portfolio_title
 
     # Summary sheet
-    _write_summary_sheet(wb, fmts, results)
+    _write_summary_sheet(wb, fmts, results, workbook_title)
 
     # Individual portfolio sheets
     for portfolio in results:
-        _write_portfolio_sheet(wb, fmts, portfolio)
+        _write_portfolio_sheet(wb, fmts, portfolio, workbook_title)
 
     wb.close()
     bio.seek(0)

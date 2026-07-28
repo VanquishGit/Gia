@@ -29,6 +29,7 @@ class ConstructionParameters(BaseModel):
 
 class PortfolioRequest(BaseModel):
     schema_version: str = SCHEMA_VERSION
+    portfolio_title: str | None = None
     filters: PortfolioFilterSet | None = None
     portfolio: PortfolioConfig = Field(default_factory=PortfolioConfig)
     construction: ConstructionParameters = Field(default_factory=ConstructionParameters)

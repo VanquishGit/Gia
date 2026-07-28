@@ -177,6 +177,16 @@ class TestBooleanFilter:
         e, r = apply_boolean_filter(products, "supply_risk", True)
         assert len(e) == 1
 
+    def test_string_y_coerced(self):
+        products = [_product(ip_concern="Y")]
+        e, r = apply_boolean_filter(products, "ip_concern", True)
+        assert len(e) == 1 and len(r) == 0
+
+    def test_string_no_coerced(self):
+        products = [_product(ip_concern="No")]
+        e, r = apply_boolean_filter(products, "ip_concern", False)
+        assert len(e) == 1 and len(r) == 0
+
 
 # ===========================================================================
 # MultiSelect filter tests

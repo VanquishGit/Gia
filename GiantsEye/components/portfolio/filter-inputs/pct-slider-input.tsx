@@ -2,6 +2,7 @@
 
 import { Slider } from "@/components/ui/slider";
 import { Input } from "@/components/ui/input";
+import { getRangeHeatmap, heatmapSliderClass } from "./slider-heatmap";
 
 interface PctSliderInputProps {
   min: number | null;
@@ -26,6 +27,7 @@ export function PctSliderInput({
   const hi = Math.min(100, domainMax);
   const currentMin = min ?? lo;
   const currentMax = max ?? hi;
+  const heatmap = getRangeHeatmap(currentMin, currentMax, lo, hi);
 
   return (
     <div className="space-y-1">
@@ -35,7 +37,8 @@ export function PctSliderInput({
         max={hi}
         step={0.1}
         onValueChange={([a, b]) => onChange(a, b)}
-        className="w-full"
+        className={`w-full ${heatmapSliderClass}`}
+        style={heatmap.sliderStyle}
       />
       <div className="flex gap-1.5 items-center">
         <div className="relative flex-1">
@@ -46,7 +49,8 @@ export function PctSliderInput({
             min={lo}
             max={hi}
             placeholder={`${lo}`}
-            className="h-5 text-[10px] px-1.5 pr-5"
+            className="h-5 text-[10px] px-1.5 pr-5 transition-colors"
+            style={heatmap.inputStyle}
             onChange={(e) => {
               const val = e.target.value === "" ? null : Math.max(lo, Math.min(hi, parseFloat(e.target.value)));
               onChange(val, max);
@@ -65,7 +69,8 @@ export function PctSliderInput({
             min={lo}
             max={hi}
             placeholder={`${hi}`}
-            className="h-5 text-[10px] px-1.5 pr-5"
+            className="h-5 text-[10px] px-1.5 pr-5 transition-colors"
+            style={heatmap.inputStyle}
             onChange={(e) => {
               const val = e.target.value === "" ? null : Math.max(lo, Math.min(hi, parseFloat(e.target.value)));
               onChange(min, val);

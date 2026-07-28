@@ -344,6 +344,11 @@ def _build_result_for_universe(
                     approval_status=str(p.get("approval_status") or ""),
                     final_score=float(p.get("final_score") or 0.0),
                     monthly_sales=float(p.get("monthly_sales") or 0.0),
+                    max_sellers_90d=(
+                        int(p.get("max_sellers_90d"))
+                        if p.get("max_sellers_90d") is not None
+                        else None
+                    ),
                     est_revenue=float(p.get("est_revenue") or 0.0),
                     bb_price=float(p.get("bb_price")) if p.get("bb_price") is not None else None,
                     metrics=p.get("metrics") or {},
@@ -372,6 +377,11 @@ def _build_result_for_universe(
                         approval_status=str(p.get("approval_status") or ""),
                         final_score=float(p.get("final_score") or 0.0),
                         monthly_sales=float(p.get("monthly_sales") or 0.0),
+                        max_sellers_90d=(
+                            int(p.get("max_sellers_90d"))
+                            if p.get("max_sellers_90d") is not None
+                            else None
+                        ),
                         est_revenue=float(p.get("est_revenue") or 0.0),
                         bb_price=float(p.get("bb_price")) if p.get("bb_price") is not None else None,
                         metrics=p.get("metrics") or {},

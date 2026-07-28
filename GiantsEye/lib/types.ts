@@ -136,6 +136,7 @@ export interface RankedProduct {
   approval_status: string;
   final_score: number;
   monthly_sales: number;
+  max_sellers_90d?: number | null;
   est_revenue: number;
   bb_price: number | null;
   bb_price_90d_avg: number | null;
@@ -151,6 +152,7 @@ export interface ParseWorkbookResponse {
   total_brands: number;
   total_categories: number;
   numeric_columns: ColumnMetadata[];
+  numeric_max_values?: Record<string, number>;
   option_fields: Record<string, string[]>;
   warnings: string[];
 }
@@ -203,6 +205,7 @@ export interface ConstructionParameters {
 
 export interface PortfolioRequest {
   schema_version: string;
+  portfolio_title?: string | null;
   filters?: PortfolioFilterSet | null;
   portfolio: PortfolioConfig;
   construction: ConstructionParameters;

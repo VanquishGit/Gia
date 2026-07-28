@@ -2,6 +2,7 @@
 
 import { Slider } from "@/components/ui/slider";
 import { Input } from "@/components/ui/input";
+import { getRangeHeatmap, heatmapSliderClass } from "./slider-heatmap";
 
 interface CurrencySliderInputProps {
   min: number | null;
@@ -25,8 +26,7 @@ export function CurrencySliderInput({
   const currentMax = max ?? domainMax;
   const range = domainMax - domainMin;
   const step = range > 0 ? Math.max(0.01, range / 200) : 0.01;
-
-  const fmt = (v: number) => `£${v.toFixed(2)}`;
+  const heatmap = getRangeHeatmap(currentMin, currentMax, domainMin, domainMax);
 
   return (
     <div className="space-y-1">
@@ -38,7 +38,8 @@ export function CurrencySliderInput({
         onValueChange={([lo, hi]) =>
           onChange(Math.round(lo * 100) / 100, Math.round(hi * 100) / 100)
         }
-        className="w-full"
+        className={`w-full ${heatmapSliderClass}`}
+        style={heatmap.sliderStyle}
       />
       <div className="flex gap-1.5 items-center">
         <div className="relative flex-1">
@@ -51,7 +52,8 @@ export function CurrencySliderInput({
             step={0.01}
             min={0}
             placeholder={domainMin.toFixed(2)}
-            className="h-5 text-[10px] pl-3.5 pr-1"
+            className="h-5 text-[10px] pl-3.5 pr-1 transition-colors"
+            style={heatmap.inputStyle}
             onChange={(e) => {
               const val = e.target.value === "" ? null : Math.max(0, parseFloat(e.target.value));
               onChange(val !== null ? Math.round(val * 100) / 100 : null, max);
@@ -69,7 +71,8 @@ export function CurrencySliderInput({
             step={0.01}
             min={0}
             placeholder={domainMax.toFixed(2)}
-            className="h-5 text-[10px] pl-3.5 pr-1"
+            className="h-5 text-[10px] pl-3.5 pr-1 transition-colors"
+            style={heatmap.inputStyle}
             onChange={(e) => {
               const val = e.target.value === "" ? null : Math.max(0, parseFloat(e.target.value));
               onChange(min, val !== null ? Math.round(val * 100) / 100 : null);

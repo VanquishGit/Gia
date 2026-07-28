@@ -6,19 +6,47 @@ import type {
   SerializedParameterFilter,
 } from "./types";
 
+function normalizeStringList(values: Iterable<string> | null | undefined): string[] | null {
+  if (values == null) return null;
+
+  const normalized = Array.from(values)
+    .map((value) => value?.toString().trim())
+    .filter((value): value is string => Boolean(value));
+
+  if (normalized.length === 0) return null;
+  return Array.from(new Set(normalized)).sort();
+}
+
+function normalizeSerializedFilter(
+  filter: SerializedParameterFilter
+): SerializedParameterFilter {
+  return {
+    ...filter,
+    min: filter.min ?? null,
+    max: filter.max ?? null,
+    allowed: normalizeStringList(filter.allowed),
+    excluded: normalizeStringList(filter.excluded),
+    value: filter.value ?? null,
+    match_mode: filter.match_mode ?? null,
+    allow_missing: Boolean(filter.allow_missing),
+  };
+}
+
 /** Resolve include allowlist for API: null = no constraint (all allowed), [] = none allowed, array = subset. */
 export function resolveIncludeList(
   allowed: Set<string>,
   allItems: string[]
 ): string[] | null {
   if (allItems.length === 0) return null;
-  // Empty allowed set = all items allowed (no filtering)
-  if (allowed.size === 0) return null;
-  // All items in allowed = all allowed
-  const allAllowed = allItems.every((item) => allowed.has(item));
+
+  const normalizedAllowed = normalizeStringList(allowed);
+  if (!normalizedAllowed) return null;
+
+  const allowedSet = new Set(normalizedAllowed);
+  const allAllowed = allItems.every((item) => allowedSet.has(item));
   if (allAllowed) return null;
-  // Partial allowlist
-  return Array.from(allowed);
+
+  return normalizedAllowed;
 }
 
 /**
@@ -38,7 +66,7 @@ function filterIsActive(f: SerializedParameterFilter): boolean {
 function activeFilters(
   filters: SerializedParameterFilter[]
 ): SerializedParameterFilter[] {
-  return filters.filter(filterIsActive);
+  return filters.map(normalizeSerializedFilter).filter(filterIsActive);
 }
 
 export function buildFiltersFromState(
@@ -82,7 +110,9 @@ export function buildFiltersFromState(
     exclude_brands: Array.from(state.excludeBrands),
     exclude_asins: Array.from(state.excludeAsins),
     exclude_variation_families: Array.from(state.excludeVariationFamilies),
-    exclude_approval_statuses: Array.from(state.excludeApprovalStatuses),
+    // approval status exclusions are ASIN-presentation-only
+    exclude_approval_statuses:
+      state.groupMode === "asin" ? Array.from(state.excludeApprovalStatuses) : [],
     parameter_ranges: parameterRanges,
     // V2 typed filter sets
     asin_filters: asinFilters.length > 0 ? asinFilters : null,

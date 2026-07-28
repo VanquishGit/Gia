@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useFilter, type FilterTier } from "@/contexts/FilterContext";
 import { getFilterDefinition } from "@/lib/filter-metadata";
-import type { FilterFieldDefinition, SerializedParameterFilter } from "@/lib/types";
+import type { SerializedParameterFilter } from "@/lib/types";
 import { RotateCcw } from "lucide-react";
 import {
   Tooltip,
@@ -44,8 +44,11 @@ export function FilterFieldRow({ tier, fieldId }: FilterFieldRowProps) {
 
   const def = getFilterDefinition(fieldId);
 
-  // Hide heavy_item filter when in brand presentation mode
-  if (fieldId === "heavy_item" && state.groupMode === "brand") {
+  // ASIN-presentation-only fields should be hidden in brand presentation mode
+  if (
+    state.groupMode === "brand" &&
+    (fieldId === "heavy_item" || fieldId === "approval_status")
+  ) {
     return null;
   }
 
@@ -84,10 +87,11 @@ export function FilterFieldRow({ tier, fieldId }: FilterFieldRowProps) {
   const domainMin = def.domain[0] ?? 0;
   
   // Use actual dataset max if available, otherwise fall back to metadata definition
-  const datasetMax = useMemo(() => {
-    const col = state.fileMetadata?.numeric_columns?.find(c => c.field_id === fieldId);
-    return col?.max;
-  }, [state.fileMetadata, fieldId]);
+  const maxFromMap = state.fileMetadata?.numeric_max_values?.[fieldId];
+  const datasetMax =
+    typeof maxFromMap === "number"
+      ? maxFromMap
+      : state.fileMetadata?.numeric_columns?.find((c) => c.field_id === fieldId)?.max;
   
   const domainMax = def.domain[1] ?? datasetMax ?? 100;
 

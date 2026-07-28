@@ -13,3 +13,5 @@ def test_parse_smoke_returns_parsed_structure() -> None:
     parsed = parse_workbook_from_xlsx_bytes(p.name, content)
     assert parsed.workbook_id
     assert parsed.numeric_columns
+    assert parsed.products
+    assert parsed.products[0].metrics["ip_concern"] is False

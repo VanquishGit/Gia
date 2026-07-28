@@ -272,8 +272,7 @@ def apply_boolean_filter(
     value=None → all pass (Any); value=True → only true passes;
     value=False → only false passes.
     
-    Missing values are silently excluded (not rejected) when a specific
-    True/False value is requested.
+    Missing values pass only when allow_missing=True.
     """
     if value is None:
         return list(products), []
@@ -284,18 +283,31 @@ def apply_boolean_filter(
     for p in products:
         raw = _get_field_value(p, field_id)
         if raw is None:
-            # Missing field - silently exclude, don't reject
-            # (product doesn't match the filter but isn't "failed")
+            if allow_missing:
+                eligible.append(p)
+            else:
+                rejected.append(RejectedEntity(
+                    entity=p,
+                    reason=RejectionReason.MISSING_CRITICAL_DATA,
+                    detail=field_id,
+                ))
             continue
 
         # Coerce to bool
         try:
             if isinstance(raw, str):
-                bool_val = raw.strip().lower() in ("true", "1", "yes")
+                bool_val = raw.strip().lower() in ("true", "1", "yes", "y")
             else:
                 bool_val = bool(raw)
         except (TypeError, ValueError):
-            # Invalid value - silently exclude
+            if allow_missing:
+                eligible.append(p)
+            else:
+                rejected.append(RejectedEntity(
+                    entity=p,
+                    reason=RejectionReason.MISSING_CRITICAL_DATA,
+                    detail=field_id,
+                ))
             continue
 
         if bool_val == value:

@@ -38,7 +38,7 @@ export function AllowBlockFiltersSection({
       state.excludeBrands.size +
       state.excludeAsins.size +
       state.excludeVariationFamilies.size +
-      state.excludeApprovalStatuses.size || undefined
+      (state.groupMode === "asin" ? state.excludeApprovalStatuses.size : 0) || undefined
     : undefined;
 
   // Build brand/product count map
@@ -93,18 +93,21 @@ export function AllowBlockFiltersSection({
               label="variation families"
             />
           </div>
-          <div>
-            <FilterLabel filterKey="excludeApprovalStatuses" className="text-xs font-medium mb-1 block" />
-            <FilterMultiSelect
-              items={opts["approval_status"] || []}
-              excluded={state.excludeApprovalStatuses}
-              field="excludeApprovalStatuses"
-              label="approval statuses"
-            />
-          </div>
+          {state.groupMode === "asin" && (
+            <div>
+              <FilterLabel filterKey="excludeApprovalStatuses" className="text-xs font-medium mb-1 block" />
+              <FilterMultiSelect
+                items={opts["approval_status"] || []}
+                excluded={state.excludeApprovalStatuses}
+                field="excludeApprovalStatuses"
+                label="approval statuses"
+              />
+            </div>
+          )}
         </div>
       </FilterSectionGate>
     </FilterSection>
   );
 }
+
 

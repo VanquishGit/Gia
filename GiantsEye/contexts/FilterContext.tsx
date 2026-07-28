@@ -420,12 +420,17 @@ function filterReducer(
       return { ...state, [action.payload.field]: set, lastUpdated: Date.now() };
     }
 
-    case "SET_SET_VALUES":
+    case "SET_SET_VALUES": {
+      const nextValues = action.payload.values instanceof Set
+        ? new Set(action.payload.values)
+        : new Set(action.payload.values ?? []);
+
       return {
         ...state,
-        [action.payload.field]: action.payload.values,
+        [action.payload.field]: nextValues,
         lastUpdated: Date.now(),
       };
+    }
 
     case "SET_PARAM_RANGE": {
       const updated = state.asinParameters.map((p) =>
@@ -446,7 +451,10 @@ function filterReducer(
       const updated = filters.map((f) =>
         f.field_id === field_id ? { ...f, ...updates } : f
       );
-      return { ...setTierFilters(state, tier, updated), lastUpdated: Date.now() };
+      return {
+        ...setTierFilters(state, tier, updated.map((filter) => ({ ...filter }))),
+        lastUpdated: Date.now(),
+      };
     }
 
     case "RESET_TIER": {

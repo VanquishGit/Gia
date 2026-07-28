@@ -13,7 +13,7 @@ from ..core.column_mapping import (
     ASIN_INGESTION_ALIASES,
     map_headers_to_canonical,
 )
-from ..core.type_coercion import safe_float, safe_int
+from ..core.type_coercion import parse_bool, safe_float, safe_int
 from ..schemas.workbook import (
     BrandAnalysisRow,
     ColumnMetadata,
@@ -33,8 +33,22 @@ BRAND_SHEET_NAMES = ["📈 Brand Analysis", "Brand Analysis"]
 _TOP_LEVEL_FIELDS = frozenset({
     "asin", "title", "brand", "category", "subcategory", "root_category",
     "product_family", "variation_family", "approval_status",
-    "final_score", "monthly_sales", "est_revenue",
+    "final_score", "monthly_sales", "max_sellers_90d", "est_revenue",
     "bb_price", "bb_price_90d_avg", "wholesale_cost",
+})
+
+_BOOLEAN_METRIC_FIELDS = frozenset({
+    "a_plus_content",
+    "brand_store",
+    "supply_risk",
+    "pl_flag",
+    "heat_sensitive",
+    "unqualified_bb",
+    "price_war",
+    "bb_monopoly",
+    "heavy_item",
+    "ip_concern",
+    "moq_pass",
 })
 
 
@@ -203,6 +217,9 @@ def parse_workbook_from_xlsx_bytes(filename: str, content: bytes) -> ParsedWorkb
         for canon, raw_val in raw_map.items():
             if canon in _TOP_LEVEL_FIELDS:
                 continue
+            if canon in _BOOLEAN_METRIC_FIELDS:
+                metrics[canon] = parse_bool(raw_val, default=False)
+                continue
             if raw_val is None:
                 continue
             f = safe_float(raw_val)
@@ -226,6 +243,7 @@ def parse_workbook_from_xlsx_bytes(filename: str, content: bytes) -> ParsedWorkb
             "approval_status": str(raw_map.get("approval_status") or "").strip(),
             "final_score": safe_float(raw_map.get("final_score"), clamp_0_1=True) or 0.0,
             "monthly_sales": safe_float(raw_map.get("monthly_sales")) or 0.0,
+            "max_sellers_90d": safe_int(raw_map.get("winner_count")),
             "est_revenue": safe_float(raw_map.get("est_revenue")) or 0.0,
             "bb_price": safe_float(raw_map.get("bb_price")),
             "bb_price_90d_avg": safe_float(raw_map.get("bb_price_90d_avg")),
@@ -313,6 +331,15 @@ def parse_workbook_from_xlsx_bytes(filename: str, content: bytes) -> ParsedWorkb
             continue
         numeric_columns.append(meta)
 
+    numeric_max_values = {
+        meta.field_id: float(meta.max)
+        for meta in numeric_columns
+        if meta.max is not None
+    }
+    winner_max = numeric_max_values.get("winner_count")
+    if winner_max is not None:
+        numeric_max_values["max_sellers_90d"] = winner_max
+
     workbook_id = str(uuid.uuid4())
 
     parsed_products = [RankedProduct(**p) for p in products]
@@ -326,6 +353,7 @@ def parse_workbook_from_xlsx_bytes(filename: str, content: bytes) -> ParsedWorkb
         products=parsed_products,
         brands=brands,
         numeric_columns=numeric_columns,
+        numeric_max_values=numeric_max_values,
         option_fields=option_fields,
         warnings=warnings,
     )
