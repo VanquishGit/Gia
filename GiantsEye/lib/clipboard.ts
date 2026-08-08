@@ -1,5 +1,5 @@
 /**
- * Reusable clipboard utilities for copying text.
+ * Theese are reusable clipboard utilities for copying text.
  */
 
 import { useState } from "react";
